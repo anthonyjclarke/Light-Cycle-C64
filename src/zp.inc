@@ -21,3 +21,4 @@
         .importzp zSlowP1, zSlowP2, zLastSlowP1, zLastSlowP2, zFlicker
         .importzp zObA, zObB, zObC, zObD, zObE, zObF
         .importzp zSpeed, zFrame, zRnd2, zRnd3, zRndEnd, zBudget, zFrameCost, zFrameBase
+        .importzp zProgP1, zProgP2, zWantP1, zWantP2, zPlotState

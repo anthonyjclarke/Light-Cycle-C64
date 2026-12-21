@@ -1,17 +1,22 @@
-; Light Cycle (C64) — arena: random numbers, lines, frame, obstacles, starts
+; Light Cycle C64 Remix — arena: random numbers, lines, walls, obstacles, starts
 ;
-; Ported from reference/oric/game.s instruction for instruction where the logic is
-; the Oric's, so the same random seed draws the same arena. Carry is used
-; as the Oric code leaves it (several ADC/SBC follow Random without CLC/SEC).
+; Random and DrawLine are the Oric's, instruction for instruction (DrawLine
+; still depends on the carry its own compares leave). The walls, wedges and
+; start positions are the Oric's ideas resized for the block arena, 256 x
+; 128 blocks, with the carry set explicitly.
 
         .include "hw.inc"
         .include "zp.inc"
 
-        .import PlotXY, SetArenaColour
+        .import PlotXY
         .export Random, SeedRandom, DrawLine, LineStep, DrawBorder, DrawObstacles
-        .export SetPaperColour, RandomStarts, ArenaPaper
+        .export SetArenaColours, RandomStarts, ArenaWall
 
-ARENA_INK       = COL_WHITE
+MID_X           = $80                   ; where the top and bottom wedges point
+MID_Y           = $40                   ; ...and the side ones
+LAST_X          = $FF
+LAST_Y          = ARENA_H - 1
+WALL_DEPTH      = 3                     ; blocks
 
         .segment "CODE"
 
@@ -116,162 +121,181 @@ LineStep:
         bne     LinePlot
         rts
 
-; Oric DrawBorder ($0DEA): solid rows 0 and 199 from x 6 to 239, side walls
-; at x 6 and 239 (column 0 of each Oric line held the paper attribute).
+; A solid wall of blocks round the edge of the map, WALL_DEPTH blocks deep
+; so there's room on it for the studs.
 DrawBorder:
-        ldx     #6
-@hz:    ldy     #0
+        lda     #BLOCK_WALL
+        sta     zPlotState
+        ldx     #0
+@hz:    .repeat WALL_DEPTH, n
+        ldy     #n
         jsr     PlotXY
-        ldy     #ARENA_HEIGHT - 1
+        ldy     #LAST_Y - n
         jsr     PlotXY
+        .endrepeat
         inx
-        cpx     #ARENA_WIDTH
         bne     @hz
-        ldy     #1
-@vt:    ldx     #6
+        ldy     #WALL_DEPTH
+@vt:    .repeat WALL_DEPTH, n
+        ldx     #n
         jsr     PlotXY
-        ldx     #ARENA_WIDTH - 1
+        ldx     #LAST_X - n
         jsr     PlotXY
+        .endrepeat
         iny
-        cpy     #ARENA_HEIGHT - 1
+        cpy     #LAST_Y - WALL_DEPTH + 1
         bne     @vt
         rts
 
-; Oric SetPaperColour ($0E1C): a random paper for the round.
-SetPaperColour:
+; A solid wedge on the top or bottom wall: a line from every block of its
+; foot, x zObA to zObC on row A, to its point at (MID_X, X).
+FillH:  sta     zObB
+        stx     zObE
+        lda     zObA
+        sta     zObD
+@line:  lda     zObD
+        sta     zLX0
+        lda     zObB
+        sta     zLY0
+        lda     #MID_X
+        sta     zLX1
+        lda     zObE
+        sta     zLY1
+        jsr     DrawLine
+        lda     zObD
+        cmp     zObC
+        beq     @done
+        inc     zObD
+        jmp     @line
+@done:  rts
+
+; The same on a side wall: foot y zObB to zObD on column A, point at (X, MID_Y).
+FillV:  sta     zObA
+        stx     zObF
+        lda     zObB
+        sta     zObC
+@line:  lda     zObC
+        sta     zLY0
+        lda     zObA
+        sta     zLX0
+        lda     #MID_Y
+        sta     zLY1
+        lda     zObF
+        sta     zLX1
+        jsr     DrawLine
+        lda     zObC
+        cmp     zObD
+        beq     @done
+        inc     zObC
+        jmp     @line
+@done:  rts
+
+; After the Oric's SetPaperColour ($0E1C), which picked a random paper for
+; the round. The background has to stay black here (the pane's switch
+; relies on it), so the round's colour is the walls'.
+SetArenaColours:
         jsr     Random
         lda     zRnd3
         and     #$03
         tay
-        lda     PaperColours,y
-        sta     ArenaPaper              ; hud.s: the panels share it, as the Oric's status rows did
-        ora     #ARENA_INK << 4
-        jmp     SetArenaColour
+        lda     WallColours,y
+        sta     ArenaWall
+        rts
 
-; Oric DrawObstacles ($0B0B): a V-shaped wedge at the middle of each wall,
-; pointing inward, with random depth and width.
+; After the Oric's DrawObstacles ($0B0B): a V-shaped wedge at the middle of
+; each wall, pointing inward, with random depth and width. The Oric's were
+; two lines; these are filled in.
 DrawObstacles:
+        lda     #BLOCK_WALL
+        sta     zPlotState
         lda     #$00
         sta     zLineStep
         jsr     Random
         lda     zRnd2
         and     #$0F
-        adc     #$5A
-        sta     zObA
-        lda     #$F0
-        sbc     zObA
-        sta     zObC
+        clc
+        adc     #$62
+        sta     zObA                    ; top and bottom wedges: left foot, x 98-113
+        eor     #$FF
+        sta     zObC                    ; right foot, mirrored
         jsr     Random
         lda     zRnd2
         and     #$07
-        adc     #$07
-        sta     zObF
-        ; top wedge
-        lda     #$78
-        sta     zLX1
-        lda     zObF
-        sta     zLY1
-        lda     zObA
-        sta     zLX0
-        lda     #$00
-        sta     zLY0
-        jsr     DrawLine
-        lda     #$00
-        sta     zLY0
-        lda     zObC
-        sta     zLX0
-        jsr     DrawLine
-        ; bottom wedge
-        lda     #$78
-        sta     zLX1
-        lda     #$C7
+        clc
+        adc     #$05 + WALL_DEPTH - 1
+        sta     zObF                    ; depth, 5-12 blocks out from the wall
+        lda     #$00                    ; top wedge
+        ldx     zObF
+        jsr     FillH
+        lda     #LAST_Y                 ; bottom wedge
+        sec
         sbc     zObF
-        sta     zLY1
-        lda     zObA
-        sta     zLX0
-        lda     #$C7
-        sta     zLY0
-        jsr     DrawLine
-        lda     zObC
-        sta     zLX0
-        lda     #$C7
-        sta     zLY0
-        jsr     DrawLine
+        tax
+        lda     #LAST_Y
+        jsr     FillH
         jsr     Random
         lda     zRnd2
         and     #$0F
-        adc     #$50
-        sta     zObB
-        lda     #$C7
+        clc
+        adc     #$30
+        sta     zObB                    ; side wedges: upper foot, y 48-63
+        lda     #LAST_Y
+        sec
         sbc     zObB
-        sta     zObD
+        sta     zObD                    ; lower foot, mirrored
         jsr     Random
         lda     zRnd2
         and     #$07
-        adc     #$13
-        sta     zObE
-        ; left wedge
-        lda     #$64
-        sta     zLY1
-        lda     zObE
-        sta     zLX1
-        lda     zObB
-        sta     zLY0
-        lda     #$06
-        sta     zLX0
-        jsr     DrawLine
-        lda     #$06
-        sta     zLX0
-        lda     zObD
-        sta     zLY0
-        jsr     DrawLine
-        ; right wedge
-        lda     #$64
-        sta     zLY1
-        lda     #$F6
+        clc
+        adc     #$0E + WALL_DEPTH - 1
+        sta     zObE                    ; depth, 14-21 blocks out from the wall
+        lda     #LAST_X                 ; right wedge
+        sec
         sbc     zObE
-        sta     zLX1
-        lda     zObB
-        sta     zLY0
-        lda     #$EF
-        sta     zLX0
-        jsr     DrawLine
-        lda     #$EF
-        sta     zLX0
-        lda     zObD
-        sta     zLY0
-        jmp     DrawLine
+        tax
+        lda     #LAST_X
+        jsr     FillV
+        lda     #$00                    ; left wedge
+        ldx     zObE
+        jmp     FillV
 
-; Oric RandomStarts ($0E48): P1 at x 25 heading right, P2 at x 215 heading
-; left, each at a random height 3-194.
+; After the Oric's RandomStarts ($0E48): player 1 near the left wall heading
+; right, player 2 near the right wall heading left, each at a random height
+; 8-119. Both start clear of the side wedges, which reach in 23 blocks.
 RandomStarts:
 @p1:    jsr     Random
         lda     zRnd3
-        cmp     #$C0
+        cmp     #$70
         bcs     @p1
-        adc     #$03
+        adc     #$08
         sta     zP1Y
 @p2:    jsr     Random
         lda     zRnd2
-        cmp     #$C0
+        cmp     #$70
         bcs     @p2
-        adc     #$03
+        adc     #$08
         sta     zP2Y
-        lda     #$19
+        lda     #$18
         sta     zP1X
-        lda     #$D7
+        lda     #$E7
         sta     zP2X
         ldx     #IN_RIGHT
         stx     zP1Dir
         inx
         stx     zP2Dir                  ; IN_LEFT
+        lda     #$00
+        sta     zProgP1
+        sta     zProgP2
+        sta     zWantP1
+        sta     zWantP2
         rts
 
         .segment "RODATA"
 
-; Oric PaperColours ($0619): red, blue, magenta, black
-PaperColours:   .byte   COL_RED, COL_BLUE, COL_PURPLE, COL_BLACK
+; The Oric's papers were red, blue, magenta and black. Multicolour text
+; takes its wall colour from colours 0-7.
+WallColours:    .byte   COL_RED, COL_BLUE, COL_PURPLE, COL_GREEN
 
         .segment "BSS"
 
-ArenaPaper:     .res 1             ; the round's paper colour
+ArenaWall:      .res 1             ; the round's wall colour

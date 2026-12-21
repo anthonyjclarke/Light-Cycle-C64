@@ -22,7 +22,7 @@ CAPTURES = {
     'intro': (4_000_000, 'The intro picture after the cassette inlay'),
     'instructions': (12_000_000, 'The instructions screen (placeholder)'),
     'demo-early': (24_000_000, 'Demo mode: the first round, a few seconds in'),
-    'demo-later': (40_000_000, 'Demo mode: trails, bonus blocks, a dotted P2 trail'),
+    'demo-later': (40_000_000, 'Demo mode: later in the round, the view scrolled across the arena'),
 }
 
 

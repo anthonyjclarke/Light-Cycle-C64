@@ -1,24 +1,89 @@
-# Light Cycle C64
+# Light Cycle C64 Remix
 
-This is my Commodore 64 remix of *Light Cycle*, the two-player light-cycle game I wrote for the Oric-1 in 1983. I've
-already done a faithful C64 version, which runs the Oric's game logic routine by routine. That one is finished with, and
-this project picks up from a copy of it.
+![Release v0.5.0](docs/images/badges/release.svg)
+![Platform Commodore 64](docs/images/badges/platform.svg)
+![Video PAL and NTSC](docs/images/badges/video.svg)
+![Toolchain cc65](docs/images/badges/toolchain.svg)
+![Emulator VICE 3.10](docs/images/badges/emulator.svg)
+![Status Remix in development](docs/images/badges/status.svg)
 
-The difference is that I'm no longer trying to stay true to the Oric. I want proper multicolour hardware sprites for the
-cycles, along the lines of the little bikes in my C16 version, and then I want to expand the game from there.
+![The intro picture, carried over from the faithful version](docs/images/readme-intro.png)
+![The demo a few seconds into a round, with the map in the pane](docs/images/readme-demo.png)
+![Later in the round: player 1 heading right, the wall and a wedge coming into view](docs/images/block-arena.png)
 
-**Where it's up to:** the game that runs today is still the faithful version, byte for byte. The first remix code is
-a separate test program for the scrolling arena I've decided on, where the trails are built from character blocks and
-the view follows your cycle around a world bigger than the screen. The [remix plan](docs/REMIX_PLAN.md) has the
-details.
+The intro picture, then the demo as it is now, in VICE: two computer players on the scrolling arena, with the scores,
+lives and a map of the whole arena in the pane underneath.
 
-![The starting point: the faithful C64 version's demo in VICE](docs/images/starting-point.png)
+**Light Cycle C64 Remix** is my 1983 Oric game *Light Cycle*, remixed for the Commodore 64. Two cycles race round a
+walled arena, each leaving a trail that never fades, and the first to touch anything solid crashes. The remix keeps
+that game and stops trying to look like the Oric: the arena scrolls and is several screens across, the cycles are
+multicolour sprites, and a soundtrack is planned.
+
+---
+
+## Background
+
+I wrote *Light Cycle* in 1983 on an Oric-1, and Personal Software Services (PSS) published it on cassette. There's a
+short summary of that game in [The Oric Original](docs/ORIC_ORIGINAL.md).
+
+Before this project I did a faithful Commodore 64 version, which runs the Oric's game logic routine by routine on a
+C64 platform layer. I froze it at 0.3.0 on 21-12-2026 with the menus and the hi-score table still to port, and it
+lives with the Oric tape and source in [Light-Cycle-Oric](https://github.com/anthonyjclarke/Light-Cycle-Oric).
+
+The remix started from a copy of that code. Here I want to push the graphics as far as the C64 will go, with a
+scrolling arena, proper sprites for the cycles along the lines of the little bikes in my C16 version, and music, and
+then expand the game from there. Staying faithful to the Oric is no longer a rule.
+
+---
+
+## Where It's Up To
+
+Phases 0 and 1 are done and Phase 2 is part done. The game runs on the scrolling arena: the trails are built from
+4×4-pixel character blocks, the arena is 1024×512 pixels, and the view follows player 1 around it. The scores, lives
+and `TIME` sit in a fixed four-row pane under the arena, with a map in the middle of it that shows where both cycles
+are. It runs on PAL and NTSC from the one build.
+
+Underneath, the rules and the pace are still the Oric's. The bikes are a first drawing,
+there are no menus or hi-score table yet, and there's no music. I've played it by hand once, on the keyboard: the
+scroll is smooth and turning on the grid feels right. The joysticks and the sound are still to check.
+
+| Phase | What                                | State     |
+|:------|:------------------------------------|:----------|
+| 0     | Project set up from the frozen copy | Done      |
+| 1     | The scroll test                     | Done      |
+| 2     | The game on the block map           | Part done |
+| 3     | Bike sprites, explosion, camera     | Part done |
+| 4     | Music hook, placeholder tune        | Proposed  |
+| 5–9   | Arenas, menus, title, release       | Proposed  |
+
+Two things are holding up the rest of Phase 2, and both are mine to decide: how two players share a scrolling arena,
+and whether the Oric's timing goes. They're questions 8 and 11 in the [open questions](docs/UNRESOLVED.md). The
+[remix plan](docs/REMIX_PLAN.md) has every phase, the decisions and the options I weighed up, and the
+[handbook](docs/LIGHT_CYCLE_C64.html) collects all of the docs in one HTML file that opens offline.
+
+---
+
+## Controls
+
+| Control | Player 1 | Player 2      |
+|:--------|:---------|:--------------|
+| Up      | `2`      | `@`           |
+| Down    | `A`      | Right `SHIFT` |
+| Left    | `W`      | `:`           |
+| Right   | `E`      | `;`           |
+| Boost   | `R`      | `L`           |
+| Stick   | Port 2   | Port 1        |
+
+Fire on the joystick is boost. From the intro picture, the instructions or the demo, `1`, SPACE or fire starts a game
+against the computer and `2` starts a two-player game. RUN/STOP ends a game. The volume is fixed at 10 and the speed
+at 5 until the menus are in, and in a two-player game the view stays with player 1 for now. [How to
+Play](docs/GAMEPLAY.md) has the rules, the scoring and what the pane shows.
 
 ---
 
 ## Building and Running
 
-You'll need cc65, VICE and Python 3. On macOS with Homebrew:
+You'll need cc65 (`ca65` and `ld65`), VICE 3.10 (`x64sc` and `c1541`) and Python 3. On macOS with Homebrew:
 
 ```bash
 brew install cc65 vice
@@ -28,37 +93,17 @@ brew install cc65 vice
 make run
 ```
 
-| Command      | Does                                                  |
-|:-------------|:------------------------------------------------------|
-| `make`       | Builds `build/lightcycle-c64.prg`                     |
-| `make run`   | Starts it in VICE with the labels in the monitor      |
-| `make d64`   | Writes a disk image, `build/lightcycle-c64.d64`       |
-| `make shots` | Boots it headless and saves screens to `build/shots/` |
-| `make clean` | Removes `build/`                                      |
+| Command               | Does                                      |
+|:----------------------|:------------------------------------------|
+| `make`                | Builds `build/lightcycle-c64.prg`         |
+| `make run`            | Starts it in VICE, labels in the monitor  |
+| `make d64`            | Writes `build/lightcycle-c64.d64`         |
+| `make shots`          | Headless screenshots to `build/shots/`    |
+| `make docs-html`      | Rebuilds the handbook (needs Node.js 20)  |
+| `make run-scrolltest` | Runs the Phase 1 scroll test              |
+| `make clean`          | Removes `build/`                          |
 
-The scroll test has its own commands:
-
-| Command                 | Does                                              |
-|:------------------------|:--------------------------------------------------|
-| `make scrolltest`       | Builds `build/scrolltest.prg`                     |
-| `make run-scrolltest`   | Starts it in VICE; add `STD=ntsc` for NTSC        |
-| `make shots-scrolltest` | Saves PAL and NTSC screens, headless              |
-
----
-
-## Controls in the Starting Version
-
-| Keys              | Does                                                |
-|:------------------|:----------------------------------------------------|
-| 2 W E A           | Player 1: up, left, right, down; or joystick port 2 |
-| R                 | Player 1 boost (fire on the joystick)               |
-| @ : ; Right SHIFT | Player 2: up, left, right, down; or joystick port 1 |
-| L                 | Player 2 boost (fire on the joystick)               |
-| 1, SPACE or fire  | Start a one-player game against the computer        |
-| 2                 | Start a two-player game                             |
-| RUN/STOP          | End the game                                        |
-
-There are no menus or hi-score table yet. The volume is fixed at 10 and the speed at 5.
+[Build and Run](docs/BUILD_AND_RUN.md) has the rest, including the scroll test's options and the docs commands.
 
 ---
 
@@ -67,16 +112,21 @@ There are no menus or hi-score table yet. The volume is fixed at 10 and the spee
 | Path              | What's there                                 |
 |:------------------|:---------------------------------------------|
 | `src/`            | The game, ca65 source                        |
-| `config/`         | ld65 memory layout                           |
-| `scripts/`        | VICE screen captures                         |
+| `config/`         | ld65 memory layouts                          |
+| `scripts/`        | Screenshots, badges, the handbook builder    |
 | `tests/scroll/`   | The Phase 1 scroll test, a separate program  |
-| `docs/`           | The plan, open questions, the platform layer |
+| `tests/docs/`     | Handbook tests                               |
+| `docs/`           | The handbook and its chapters                |
 | `reference/oric/` | The Oric game's source, read-only            |
 | `reference/c16/`  | The C16 version's bikes, read-only           |
 
-The [remix plan](docs/REMIX_PLAN.md) says what's decided and what comes first, and [open
-questions](docs/UNRESOLVED.md) lists what isn't settled. [Platform layer](docs/PLATFORM_LAYER.md) covers the C64
-routines the game calls.
+[Platform layer](docs/PLATFORM_LAYER.md) covers the C64 routines the game calls, and the
+[changelog](CHANGELOG.md) has what changed in each version.
 
-The faithful C64 version, the Oric tape and its full disassembly are in
-[Light-Cycle-Oric](https://github.com/anthonyjclarke/Light-Cycle-Oric), frozen at 0.3.0.
+---
+
+## The Oric Original
+
+The 1983 game, the tape, its full disassembly and the faithful C64 version are in
+[Light-Cycle-Oric](https://github.com/anthonyjclarke/Light-Cycle-Oric). [The Oric Original](docs/ORIC_ORIGINAL.md)
+has a summary of it and a table of how the remix differs so far.

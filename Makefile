@@ -6,13 +6,22 @@
 #   make shots    headless boot in VICE, screenshots to build/shots/
 #   make clean    remove build/
 #
+#   make docs-html     docs/LIGHT_CYCLE_C64.html from the Markdown (docs/HTML_DOCUMENTATION.md)
+#   make docs-watch    the same, again on every change
+#   make docs-check    fail if the saved handbook is stale
+#   make test-docs     the handbook tests
+#   make handbook-art  the handbook's sidebar picture and tab icon
+#   make badges        the README badges
+#   make bikes         src/bikes.inc and the preview picture, from the drawings in scripts/make_bikes.py
+#   make readme-shots  make shots, copied into docs/images/
+#
 # The Phase 1 scroll test (tests/scroll/) is a separate program:
 #
 #   make scrolltest        build/scrolltest.prg
 #   make run-scrolltest    start it in VICE (add STD=ntsc for NTSC)
 #   make shots-scrolltest  headless PAL and NTSC screenshots to build/shots-scrolltest/
 #
-# Needs cc65 (ca65, ld65), VICE (x64sc, c1541) and Python 3.
+# Needs cc65 (ca65, ld65), VICE (x64sc, c1541) and Python 3. The docs need Node.js 20 or later.
 
 NAME   := lightcycle-c64
 PRG    := build/$(NAME).prg
@@ -21,11 +30,15 @@ CFG    := config/game.cfg
 
 # basic_stub must link first so main's CODE starts at $080D (SYS 2061)
 SOURCES := basic_stub.s main.s intro.s game.s player.s ai.s arena.s explosion.s bonus.s score.s hud.s oric_tables.s \
-           platform.s video.s plot.s timing.s input.s sound.s zp.s
+           platform.s video.s plot.s scroll.s timing.s input.s sound.s zp.s
 OBJECTS := $(addprefix build/obj/,$(SOURCES:.s=.o))
 INCLUDES := $(wildcard src/*.inc)
 
-.PHONY: all d64 run shots clean scrolltest run-scrolltest shots-scrolltest
+NODE   ?= node
+PYTHON ?= python3
+
+.PHONY: all d64 run shots clean scrolltest run-scrolltest shots-scrolltest \
+        docs-html docs-watch docs-check test-docs handbook-art badges bikes readme-shots
 
 all: $(PRG)
 
@@ -64,6 +77,35 @@ run-scrolltest: $(TEST_PRG)
 
 shots-scrolltest: $(TEST_PRG)
 	python3 scripts/capture_scrolltest.py
+
+# The HTML handbook
+docs-html:
+	$(NODE) scripts/build_docs.mjs
+
+docs-watch:
+	$(NODE) scripts/build_docs.mjs --watch
+
+docs-check:
+	$(NODE) scripts/build_docs.mjs --check
+
+test-docs:
+	$(NODE) --test tests/docs/test_docs.mjs
+
+handbook-art:
+	$(PYTHON) scripts/make_handbook_art.py
+
+badges:
+	$(PYTHON) scripts/make_badges.py
+
+bikes:
+	$(PYTHON) scripts/make_bikes.py
+
+# The demo plays the same way every run, but check the pictures after any change to the game.
+readme-shots: shots
+	cp build/shots/intro.png docs/images/readme-intro.png
+	cp build/shots/instructions.png docs/images/readme-instructions.png
+	cp build/shots/demo-early.png docs/images/readme-demo.png
+	cp build/shots/demo-later.png docs/images/block-arena.png
 
 clean:
 	rm -rf build

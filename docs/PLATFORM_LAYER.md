@@ -1,7 +1,8 @@
-# Light Cycle C64 – Platform Layer
+# Light Cycle C64 Remix – Platform Layer
 
-Carried over from my LightCycle project at the 0.3.0 freeze, and correct for the starting code. It'll change with the
-remix.
+This started as the faithful version's platform layer, carried over from my LightCycle project at its 0.3.0 freeze.
+From 0.3.0 of the remix the video and plotting parts are new: the arena is a scrolling block map with a text pane
+under it, and the bitmap routines have gone.
 
 These are the C64 routines the game logic calls instead of touching the hardware (`src/`). Where a routine does an
 Oric routine's job it keeps that name and register contract, so ported code calls it unchanged. Everything here is read
@@ -17,50 +18,83 @@ Nothing calls the ROMs afterwards. `ClearBss` (`main.s`) zeroes the variables.
 
 | Routine      | Module     | Contract                                                        |
 |:-------------|:-----------|:----------------------------------------------------------------|
-| `InitTiming` | `timing.s` | Sets `zIsPAL`, IRQ/NMI vectors, raster IRQ on line 251          |
+| `InitTiming` | `timing.s` | Sets `zIsPAL`, then `SetPlainIrq`                               |
+| `SetPlainIrq`| `timing.s` | IRQ/NMI vectors, raster IRQ on line 251; IRQs must be masked    |
 | `WaitTick`   | `timing.s` | Waits for the next frame; keeps X, Y                            |
 | `WaitTicks`  | `timing.s` | Waits X frames (0 = 256); keeps Y                               |
 
-The interrupt handler only acknowledges the VIC and increments `zTick`. RESTORE's NMI is ignored. PAL is told from NTSC
+The plain interrupt handler only acknowledges the VIC and increments `zTick`. While the arena is showing, `scroll.s`
+has its own pair of handlers in its place, which also count `zTick`. RESTORE's NMI is ignored. PAL is told from NTSC
 by the highest raster line (312 lines against 263).
 
 ---
 
 ## Video
 
-| Routine          | Replaces (Oric)           | Contract                                              |
-|:-----------------|:--------------------------|:------------------------------------------------------|
-| `InitVideo`      | –                         | VIC bank 1, ROM font copied to `$4800`, black border  |
-| `BitmapOn`       | `$1E` to `$BFDF`          | Hires bitmap mode                                     |
-| `TextOn`         | `$1A` to `$BFDF`          | Text mode, black background                           |
-| `ClearBitmap`    | `ClearHires`              | Zeroes `$6000–$7FFF`                                  |
-| `ClearText`      | `ClearTextScreen`         | A = screen code, X = colour                           |
-| `SetArenaColour` | `SetPaperColour`          | A = ink×16 + paper for arena cells                    |
-| `SetPanelColour` | –                         | A = ink×16 + paper for both panels                    |
-| `SetCellColour`  | –                         | A = colour, X = column, Y = row; keeps X, Y           |
-| `BitmapChar`     | HIRES-mode text rows      | A = screen code into cell X, Y; keeps X, Y            |
-| `BitmapCharTall` | Double-height attribute   | As `BitmapChar`, double height into Y and Y + 1       |
-| `PrintText`      | Menu text copies          | `zPtr` = string, X, Y = position, A = colour          |
+| Routine     | Replaces (Oric)   | Contract                                             |
+|:------------|:------------------|:-----------------------------------------------------|
+| `InitVideo` | –                 | VIC bank 1, ROM font copied to `$4800`, black border |
+| `TextOn`    | `$1A` to `$BFDF`  | Text mode, black background                          |
+| `ClearText` | `ClearTextScreen` | A = screen code, X = colour                          |
+| `PrintText` | Menu text copies  | `zPtr` = string, X, Y = position, A = colour         |
 
-`CharsetToHires` and `CharsetToText` have no equivalent: on the C64 the text screen (`$4400`), font (`$4800`), bitmap
-colours (`$5C00`) and bitmap (`$6000`) never overlap.
+The intro picture sets its own multicolour bitmap mode in `intro.s`, and unpacks the bitmap, its screen colours and
+colour RAM every time it shows. That matters because the arena borrows some of the same memory.
 
 ---
 
-## Plotting
+## The Arena and Its Pane
 
-Coordinates are the Oric's (x 0–239, y 0–199); the arena is drawn `ARENA_X_OFFSET` (40) pixels in. Every lookup is a
-table generated at assembly time, against the Oric's divide-by-6 loop.
+`scroll.s` shows a 304×153-pixel window onto the block map, scrolled in any direction, with rows 20–23 of the text
+screen fixed underneath as the status pane. The [remix plan](REMIX_PLAN.md) explains how the screen is split.
 
-| Routine       | Contract                                                  |
-|:--------------|:----------------------------------------------------------|
-| `HiresAddr`   | X = x, Y = y → `zPix`, `zMask`; keeps A, X, Y             |
-| `PlotPixel`   | Sets the pixel at `zPix`/`zMask`; keeps X, Y              |
-| `PlotXY`      | Sets pixel X, Y; keeps X, Y                               |
-| `UnplotPixel` | Clears pixel X, Y; keeps X, Y                             |
-| `PixelSet`    | C = 1 if pixel X, Y is lit; keeps X, Y                    |
+| Routine      | Contract                                                         |
+|:-------------|:-----------------------------------------------------------------|
+| `InitScroll` | Once: builds the 256 block characters and the map dot sprite     |
+| `ClearMap`   | Empties the map; plots go to the map only until `ArenaOn`        |
+| `ArenaOn`    | Colours, sprites, view on player 1, arena interrupts on          |
+| `ArenaHide`  | Arena black and sprites off for a rebuild; the pane stays up     |
+| `ArenaOff`   | Plain interrupt back, sprites off, screen blank                  |
+| `ViewUpdate` | Once a tick: moves the view, redraws if needed, places sprites   |
+| `ViewSnap`   | Y = player: puts the view on that cycle at once                  |
+| `ViewShake`  | A = 0, 1, 3 or 7: shows the view knocked that far off its place  |
 
-`PixelSet` is the Oric's `PixelSet`, and with `PlotXY` it covers `PlotCheckCrash`'s test-then-plot.
+`RunTick` calls `ViewUpdate` at the end of every tick. The main program only ever writes pending values; the frame
+interrupt takes the whole set when `zReady` is set, so the scroll position, the screen and the sprites always change
+together.
+
+Sprites 0 and 1 are the bikes, multicolour, with their images in `bikes.inc` (generated by `make bikes`). Sprites 2 and 3 are their dots on the pane's map, which `ViewUpdate` places at each
+cycle's block position over four. `hud.s` draws the map's frame at `RADAR_COL` and `HudRound` colours it each round.
+
+| Address       | Use                                                    |
+|:--------------|:-------------------------------------------------------|
+| `$4000–$43FF` | Sprite shapes: 0 and 2 the bikes, 1 the map dot        |
+| `$4400–$47FF` | Text screen; rows 20–23 are the pane                   |
+| `$4800–$4FFF` | Font, with the cycle icon in characters `$1E` and `$1F` |
+| `$5000–$57FF` | Block characters                                       |
+| `$5800–$5BFF` | Arena screen A                                         |
+| `$5C00–$5FFF` | Arena screen B, and the intro picture's screen colours |
+| `$6000–$7FFF` | Intro picture's bitmap; `$7FFF` is zeroed for the arena |
+| `$8000–$9FFF` | The map, 128×64 characters                             |
+
+---
+
+## The Block Map
+
+Game coordinates are blocks: x 0–255 and y 0–127, a byte each. A block is 4×4 pixels and holds one of four states
+(`BLOCK_EMPTY`, `BLOCK_P1`, `BLOCK_P2`, `BLOCK_WALL`). The routines keep the names and contracts of the pixel routines
+they replace, which were the Oric's, so the line drawing, the computer player, the bonus blocks and the explosion call
+them unchanged.
+
+| Routine       | Contract                                                    |
+|:--------------|:------------------------------------------------------------|
+| `PlotXY`      | Sets block X, Y to `zPlotState`; keeps X, Y                 |
+| `UnplotPixel` | Empties block X, Y; keeps X, Y                              |
+| `PixelSet`    | C = 1 if block X, Y isn't empty; keeps X, Y                 |
+
+A y of 128 or more is outside the arena: plots are ignored and `PixelSet` reports it as solid, which is what stops
+the computer player's look-ahead running off the bottom of the map. A plot goes into the map and, if that character
+is on the front screen, straight onto the screen as well.
 
 ---
 
@@ -105,7 +139,10 @@ Declared in `zp.s`, imported through `zp.inc`; with the KERNAL banked out all of
 |:--------------------|:---------------------------------------------|
 | `zTmp0`–`zTmp3`     | Scratch; any routine may change them         |
 | `zPtr`              | Two-byte scratch pointer                     |
-| `zPix`, `zMask`     | `HiresAddr` result                           |
+| `zPix`              | Second scratch pointer                       |
+| `zProgP1`, `zProgP2`| Pixels moved toward the next block, 0–3      |
+| `zWantP1`, `zWantP2`| Direction asked for, taken at the next block |
+| `zPlotState`        | The state `PlotXY` writes                    |
 | `zTick`             | Frame counter                                |
 | `zIsPAL`            | 1 = PAL, 0 = NTSC                            |
 | `zInput`            | Player input bits                            |

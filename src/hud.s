@@ -1,47 +1,60 @@
-; Light Cycle (C64) — the status panels, in the Oric's style
+; Light Cycle C64 Remix — the status pane
 ;
 ; The Oric showed names, lives, TIME and scores in the three text rows
-; under its HIRES screen (DrawStatusLine, $0BC4):
+; under its HIRES screen (DrawStatusLine, $0BC4). The remix has a four-row
+; text pane under the arena (scroll.s), which is rows 20-23 of TEXT_SCREEN,
+; and the same things go in it:
 ;
-;   PLAYER 1  {|  [ TIME ]  {|  COMPUTER      row 0
-;                 [big   ]                    row 1  TIME digits, double
-;   00000000   5  [digits]   5  00000000      row 2  height, black on green
+;             1111111111222222222233333333334
+;   01234567890123456789012345678901234567890
+;    PLAYER 1  TIME  +------+       COMPUTER    row 20
+;    00000000 00000  |      |       00000000    row 21
+;    {|  5           |      |          5  {|    row 22
+;                    +------+                   row 23
 ;
-; The C64 arena fills the screen's 200 lines, so each player's half of
-; that layout is stacked in the 5-cell panel on their side, at the foot
-; of the panel as on the Oric:
+; The box is a map of the whole arena, 64 x 32 pixels at one pixel to four
+; blocks, in the round's wall colour. Only its frame is characters; the two
+; cycles' dots are sprites, placed by scroll.s.
 ;
-;   row 16  TIME, black on white          row 20  name + cycle icon
-;   row 17  TIME digits, double height,   row 21  lives, under the icon
-;   row 18  black on green                row 22  score (last 5 digits)
-;
-; Colours follow the Oric's attributes: player 1 yellow, player 2 cyan,
-; values white, and the panels take the round's paper colour, as the
-; status rows did. Names are shortened to fit five cells: P1, P2, CPU.
-; The cycle icon is the Oric's GlyphBike, defined into two spare font
-; characters by DefineHudGlyphs.
+; Player 1 is yellow and player 2 cyan, as their trails are. The cycle icon
+; is the Oric's GlyphBike, defined into two spare font characters by
+; DefineHudGlyphs. The pane's background has to stay black: see scroll.s.
 
         .include "hw.inc"
         .include "zp.inc"
         .include "screencodes.inc"
 
-        .import BitmapChar, BitmapCharTall, SetCellColour, WaitTicks
+        .import WaitTicks
         .import ScoreP1, ScoreP2, TimeDigits, LivesP1, LivesP2
-        .import GlyphBike, ArenaPaper
-        .export DefineHudGlyphs, DrawHud, ShowTime, ShowScore, ShowLives, FlashWinner
+        .import GlyphBike, ArenaWall
+        .export DefineHudGlyphs, DrawHud, HudRound, ShowTime, ShowScore, ShowLives, FlashWinner
 
-GLYPH_BIKE      = $1E                   ; screen codes replaced by the cycle icon (↑ ←)
-RIGHT_PANEL     = 35                    ; right panel's first column; the left is 0
-ROW_TIME_LABEL  = 16
-ROW_TIME        = 17                    ; and 18: double height
-ROW_NAME        = 20
-ROW_LIVES       = 21
-ROW_SCORE       = 22
-TIME_LABEL_INK  = COL_BLACK << 4 | COL_WHITE        ; Oric $00, $17
-TIME_DIGIT_INK  = COL_BLACK << 4 | COL_LIGHTGREEN   ; Oric $00, $12
+GLYPH_BIKE      = $1E                   ; screen codes replaced by the cycle icon
+GLYPH_FRAME     = $60                   ; eight codes replaced by the map's frame
+FRAME_TL        = GLYPH_FRAME
+FRAME_T         = GLYPH_FRAME + 1
+FRAME_TR        = GLYPH_FRAME + 2
+FRAME_L         = GLYPH_FRAME + 3
+FRAME_R         = GLYPH_FRAME + 4
+FRAME_BL        = GLYPH_FRAME + 5
+FRAME_B         = GLYPH_FRAME + 6
+FRAME_BR        = GLYPH_FRAME + 7
+ROW0            = TEXT_SCREEN + PANE_ROW * 40           ; names, TIME
+ROW1            = ROW0 + 40                             ; scores, TIME digits
+ROW2            = ROW1 + 40                             ; icons, lives
+ROW3            = ROW2 + 40
+INK0            = COLOUR_RAM + PANE_ROW * 40
+INK1            = INK0 + 40
+INK2            = INK1 + 40
+INK3            = INK2 + 40
+P1_COL          = 1                     ; left edge of player 1's eight columns
+P2_COL          = 31
+TIME_COL        = 11                    ; the label; the digits start a column to its left
+NAME_LEN        = 8
+SCORE_LEN       = 8
+TIME_SHOWN      = 5                     ; last five of TIME's eight digits
 FLASHES         = 25                    ; Oric DecideWinner: 25 toggles, ends reversed
 FLASH_FRAMES    = 5                     ; Oric FlashDelay ~0.1 s
-DIGITS_SHOWN    = 5                     ; last five of each 8-digit field
 
         .segment "CODE"
 
@@ -58,134 +71,147 @@ DefineHudGlyphs:
         sta     CHARSET + (GLYPH_BIKE + 1) * 8,x
         dex
         bpl     @copy
+
+        ; The frame glyphs: one byte for the top line, one for the six
+        ; middle lines, one for the bottom line.
+        ldx     #0
+        ldy     #0
+@frame: lda     FrameGlyphs,x
+        sta     CHARSET + GLYPH_FRAME * 8,y
+        lda     FrameGlyphs + 1,x
+        .repeat 6, line
+        sta     CHARSET + GLYPH_FRAME * 8 + 1 + line,y
+        .endrepeat
+        lda     FrameGlyphs + 2,x
+        sta     CHARSET + GLYPH_FRAME * 8 + 7,y
+        inx
+        inx
+        inx
+        tya
+        clc
+        adc     #8
+        tay
+        cpy     #8 * 8
+        bne     @frame
         rts
 
-; Both panels: colours, names, icons, TIME label and every value (after
-; ClearBitmap and SetPanelColour).
+; The whole pane: cleared, coloured, labels, icons and every value.
 DrawHud:
-        ldx     #0
-@side:  stx     HudSide
-        lda     PanelLeft,x
-        sta     HudCol
-        ; colours
-        lda     #TIME_LABEL_INK
-        ldy     #ROW_TIME_LABEL
-        jsr     PaintRow
-        lda     #TIME_DIGIT_INK
-        ldy     #ROW_TIME
-        jsr     PaintRow
-        ldy     #ROW_TIME + 1
-        jsr     PaintRow
-        ldx     HudSide
-        lda     PanelInk,x
-        ora     ArenaPaper
-        ldy     #ROW_NAME
-        jsr     PaintRow
-        lda     #COL_WHITE << 4
-        ora     ArenaPaper
-        ldy     #ROW_LIVES
-        jsr     PaintRow
-        ldy     #ROW_SCORE
-        jsr     PaintRow
-        ; TIME label
-        ldx     HudSide
-        lda     TimeLabelX,x
-        sta     HudX
-        lda     #<TextTime
-        ldx     #>TextTime
-        ldy     #ROW_TIME_LABEL
-        jsr     HudText
-        ; name and cycle icon
+        ldx     #4 * 40
+@clear: lda     #$20
+        sta     ROW0 - 1,x
+        lda     #COL_WHITE
+        sta     INK0 - 1,x
+        dex
+        bne     @clear
+
+        ldx     #SCORE_LEN - 1
+@ink:   lda     #COL_YELLOW
+        sta     INK1 + P1_COL,x
+        lda     #COL_CYAN
+        sta     INK1 + P2_COL,x
+        dex
+        bpl     @ink
+        ldx     #TIME_SHOWN - 1
+        lda     #COL_LIGHTGREEN
+@tink:  sta     INK1 + TIME_COL - 1,x
+        dex
+        bpl     @tink
+        ldx     #3
+@label: lda     TextTime,x
+        sta     ROW0 + TIME_COL,x
+        dex
+        bpl     @label
+
+        ldx     #7
+@map:   lda     FrameTop,x
+        sta     ROW0 + RADAR_COL,x
+        lda     FrameMid,x
+        sta     ROW1 + RADAR_COL,x
+        sta     ROW2 + RADAR_COL,x
+        lda     FrameBot,x
+        sta     ROW3 + RADAR_COL,x
+        dex
+        bpl     @map
+
+        lda     #GLYPH_BIKE
+        sta     ROW2 + P1_COL
+        sta     ROW2 + P2_COL + 6
+        lda     #GLYPH_BIKE + 1
+        sta     ROW2 + P1_COL + 1
+        sta     ROW2 + P2_COL + 7
+        lda     #COL_YELLOW
+        sta     INK2 + P1_COL
+        sta     INK2 + P1_COL + 1
+        lda     #COL_CYAN
+        sta     INK2 + P2_COL + 6
+        sta     INK2 + P2_COL + 7
+
         lda     #0
         sta     HudRev
-        jsr     DrawName
-        ldx     HudSide
-        lda     BikeX,x
-        tax
-        lda     #GLYPH_BIKE
-        ldy     #ROW_NAME
-        jsr     DigitAt
-        inx
-        lda     #GLYPH_BIKE + 1
-        jsr     DigitAt
-        ldx     HudSide
-        jsr     ShowScore
-        ldx     HudSide
-        jsr     ShowLives
-        ldx     HudSide
-        inx
-        cpx     #2
-        bne     @side
-        jmp     ShowTime
-
-; TIME's last five digits, double height, in both panels.
-ShowTime:
         ldx     #0
-@side:  lda     PanelLeft,x
-        sta     HudCol
-        txa
-        pha
-        ldx     #DIGITS_SHOWN - 1
-@digit: lda     TimeDigits + 8 - DIGITS_SHOWN,x
-        stx     HudSaveX
-        pha
-        txa
-        clc
-        adc     HudCol
-        tax
-        pla
-        ldy     #ROW_TIME
-        jsr     BitmapCharTall
-        ldx     HudSaveX
+        jsr     DrawName
+        ldx     #1
+        jsr     DrawName
+        ldx     #0
+        jsr     ShowScore
+        ldx     #1
+        jsr     ShowScore
+        ldx     #0
+        jsr     ShowLives
+        ldx     #1
+        jsr     ShowLives
+        ; fall through
+
+; TIME's last five digits.
+ShowTime:
+        ldx     #TIME_SHOWN - 1
+@digit: lda     TimeDigits + 8 - TIME_SHOWN,x
+        sta     ROW1 + TIME_COL - 1,x
         dex
         bpl     @digit
-        pla
-        tax
-        inx
-        cpx     #2
-        bne     @side
         rts
 
-; X = player: their score's last five digits.
+; Each round: the map's frame takes the round's wall colour.
+HudRound:
+        lda     ArenaWall
+        ldx     #7
+@ink:   sta     INK0 + RADAR_COL,x
+        sta     INK1 + RADAR_COL,x
+        sta     INK2 + RADAR_COL,x
+        sta     INK3 + RADAR_COL,x
+        dex
+        bpl     @ink
+        rts
+
+; X = player: their score.
 ShowScore:
-        lda     PanelLeft,x
-        sta     HudCol
         cpx     #0
         bne     @p2
-        ldx     #DIGITS_SHOWN - 1
-@d1:    lda     ScoreP1 + 8 - DIGITS_SHOWN,x
-        ldy     #ROW_SCORE
-        jsr     DigitAt
+        ldx     #SCORE_LEN - 1
+@d1:    lda     ScoreP1,x
+        sta     ROW1 + P1_COL,x
         dex
         bpl     @d1
         rts
-@p2:    ldx     #DIGITS_SHOWN - 1
-@d2:    lda     ScoreP2 + 8 - DIGITS_SHOWN,x
-        ldy     #ROW_SCORE
-        jsr     DigitAt
+@p2:    ldx     #SCORE_LEN - 1
+@d2:    lda     ScoreP2,x
+        sta     ROW1 + P2_COL,x
         dex
         bpl     @d2
         rts
 
-; X = player: their lives digit, under the cycle icon.
+; X = player: their lives digit, beside the cycle icon.
 ShowLives:
-        lda     PanelLeft,x
-        sta     HudCol
+        ldy     LivesCol,x
         lda     LivesP1,x
-        pha
-        lda     LivesX,x
-        tax
-        pla
-        ldy     #ROW_LIVES
-        jmp     DigitAt
+        sta     ROW2,y
+        rts
 
 ; A = winner (0/1): toggle their name between normal and reverse 25
 ; times, as the Oric did; it stays reversed.
 FlashWinner:
-        tax
-        stx     HudSide
-        lda     PanelLeft,x
-        sta     HudCol
+        sta     HudSide
         lda     #0
         sta     HudRev
         lda     #FLASHES
@@ -193,6 +219,7 @@ FlashWinner:
 @flash: lda     HudRev
         eor     #$80
         sta     HudRev
+        ldx     HudSide
         jsr     DrawName
         ldx     #FLASH_FRAMES
         jsr     WaitTicks
@@ -200,113 +227,58 @@ FlashWinner:
         bne     @flash
         rts
 
-; --- helpers -----------------------------------------------------------------
-
-; Name of player HudSide (P1, P2 or CPU), each glyph ORed with HudRev.
+; Player X's name (PLAYER 1, PLAYER 2 or COMPUTER) in their colour, each
+; character ORed with HudRev.
 DrawName:
-        ldx     HudSide
+        ldy     NameCol,x
+        lda     NameInk,x
+        sta     HudInk
         lda     zAI
         and     AiBit,x
         beq     :+
-        inx                             ; computer: the CPU string
-        inx
-:       lda     NameLo,x
-        sta     zTextPtr
-        lda     NameHi,x
-        sta     zTextPtr + 1
-        lda     NameX,x
-        sta     HudX
-        ldy     #0
-@next:  sty     HudRow
-        lda     (zTextPtr),y
-        cmp     #STR_END
-        beq     @done
-        ora     HudRev
-        ldy     #ROW_NAME
-        jsr     HudChar
-        ldy     HudRow
-        iny
-        bne     @next
-@done:  rts
-
-; Glyph A at panel column HudCol + X, row Y. Keeps X, Y. (BitmapChar
-; uses zTmp0-2, so the HUD keeps its own state in BSS.)
-DigitAt:
-        stx     HudSaveX
-        pha
-        txa
-        clc
-        adc     HudCol
+        ldx     #2                      ; the computer's name
+:       lda     NameOfs,x
         tax
-        pla
-        jsr     BitmapChar
-        ldx     HudSaveX
-        rts
-
-; Glyph A at the next column (HudChar keeps a cursor in HudX); row Y.
-HudChar:
-        ldx     HudX
-        jsr     DigitAt
-        inc     HudX
-        rts
-
-; STR_END-terminated string at A/X into panel row Y, from column HudX.
-HudText:
-        sta     zTextPtr
-        stx     zTextPtr + 1
-        sty     HudRow
-        ldy     #0
-@next:  sty     HudSaveY
-        lda     (zTextPtr),y
-        cmp     #STR_END
-        beq     @done
-        ldy     HudRow
-        jsr     HudChar
-        ldy     HudSaveY
-        iny
-        bne     @next
-@done:  ldy     HudRow
-        rts
-
-; Colour all five cells of panel row Y with A. Keeps A, Y.
-PaintRow:
-        sta     HudInk
-        ldx     HudCol
-        lda     #5
+        lda     #NAME_LEN
         sta     HudCount
-@cell:  lda     HudInk
-        jsr     SetCellColour
-        inx
-        dec     HudCount
-        bne     @cell
+@char:  lda     Names,x
+        ora     HudRev
+        sta     ROW0,y
         lda     HudInk
+        sta     INK0,y
+        inx
+        iny
+        dec     HudCount
+        bne     @char
         rts
 
         .segment "RODATA"
 
-PanelLeft:      .byte   0, RIGHT_PANEL
-PanelInk:       .byte   COL_YELLOW << 4, COL_CYAN << 4     ; Oric $03, $06
 AiBit:          .byte   %01, %10
-NameX:          .byte   0, 3, 0, 2      ; P1, P2, CPU left, CPU right
-BikeX:          .byte   3, 0            ; left: name then icon; right: icon then name
-LivesX:         .byte   3, 1            ; Oric: under the icon's first / second cell
-TimeLabelX:     .byte   1, 0            ; TIME against the arena side of the box
-NameLo:         .byte   <TextP1, <TextP2, <TextCpu, <TextCpu
-NameHi:         .byte   >TextP1, >TextP2, >TextCpu, >TextCpu
-TextP1:         .byte   "P1", STR_END
-TextP2:         .byte   "P2", STR_END
-TextCpu:        .byte   "CPU", STR_END
-TextTime:       .byte   "TIME", STR_END
+NameCol:        .byte   P1_COL, P2_COL
+NameInk:        .byte   COL_YELLOW, COL_CYAN
+LivesCol:       .byte   P1_COL + 4, P2_COL + 3
+NameOfs:        .byte   0, NAME_LEN, NAME_LEN * 2
+Names:          .byte   "PLAYER 1"
+                .byte   "PLAYER 2"
+                .byte   "COMPUTER"
+TextTime:       .byte   "TIME"
+FrameTop:       .byte   FRAME_TL, FRAME_T, FRAME_T, FRAME_T, FRAME_T, FRAME_T, FRAME_T, FRAME_TR
+FrameMid:       .byte   FRAME_L, $20, $20, $20, $20, $20, $20, FRAME_R
+FrameBot:       .byte   FRAME_BL, FRAME_B, FRAME_B, FRAME_B, FRAME_B, FRAME_B, FRAME_B, FRAME_BR
+FrameGlyphs:    .byte   $FF, $80, $80           ; top left: top, middle and bottom lines
+                .byte   $FF, $00, $00           ; top
+                .byte   $FF, $01, $01           ; top right
+                .byte   $80, $80, $80           ; left
+                .byte   $01, $01, $01           ; right
+                .byte   $80, $80, $FF           ; bottom left
+                .byte   $00, $00, $FF           ; bottom
+                .byte   $01, $01, $FF           ; bottom right
 
         .segment "BSS"
 
-HudCol:         .res 1
 HudSide:        .res 1
-HudRow:         .res 1
 HudRev:         .res 1
-HudSaveX:       .res 1
-HudSaveY:       .res 1
-HudX:           .res 1
 HudInk:         .res 1
 HudCount:       .res 1
 FlashLeft:      .res 1

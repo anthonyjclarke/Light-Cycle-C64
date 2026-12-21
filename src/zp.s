@@ -12,6 +12,7 @@
         .exportzp zSlowP1, zSlowP2, zLastSlowP1, zLastSlowP2, zFlicker
         .exportzp zObA, zObB, zObC, zObD, zObE, zObF
         .exportzp zSpeed, zFrame, zRnd2, zRnd3, zRndEnd, zBudget, zFrameCost, zFrameBase
+        .exportzp zProgP1, zProgP2, zWantP1, zWantP2, zPlotState
 
         .segment "ZEROPAGE"
 
@@ -81,3 +82,10 @@ zRndEnd:                        ; Random indexes zRndEnd,x with X = $FC..$FF
 zBudget:        .res 2          ; C64: Oric time still to run this tick (µs, signed)
 zFrameCost:     .res 2          ; C64: Oric µs for the next frame
 zFrameBase:     .res 2          ; C64: frame cost before boost (speed + computer players)
+
+; --- remix: the block arena
+zProgP1:        .res 1          ; pixels moved toward the next block, 0-3
+zProgP2:        .res 1
+zWantP1:        .res 1          ; direction asked for, taken at the next block (0 = none)
+zWantP2:        .res 1
+zPlotState:     .res 1          ; BLOCK_* that PlotXY writes

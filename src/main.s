@@ -19,6 +19,7 @@
         .import SeedRandom, SetupFrameCost, RoundStart, RunTick, Crash
         .import IntroScreen
         .import DefineHudGlyphs, ResetScores, DecideWinner, FlashWinner, Delay
+        .import InitScroll, ArenaOff
         .export Start
 
 DEFAULT_VOLUME  = 10
@@ -34,9 +35,16 @@ AI_BOTH         = %11                   ; demo
         .segment "CODE"
 
 Start:
+        sei
+        lda     #0                      ; clear zero page ($00 and $01 are the processor port). BASIC
+        ldx     #2                      ; and the KERNAL leave their own values there, and a variable
+@zp:    sta     $00,x                   ; that's read before it's set would make the game play
+        inx                             ; differently every time the program's layout changed.
+        bne     @zp
         jsr     InitPlatform
         jsr     ClearBss
         jsr     DefineHudGlyphs
+        jsr     InitScroll
         lda     #$12                    ; fixed seed; mixed with the tick count when a key starts a game
         ldx     #$34
         ldy     #$56
@@ -58,9 +66,11 @@ Attract:
         cmp     #AI_BOTH
         bne     @play
         jsr     Demo
+        jsr     ArenaOff
         jmp     Attract
 @play:  sta     zAI
         jsr     PlayGame
+        jsr     ArenaOff
         jmp     Attract
 
 ; ---------------------------------------------------------------------------

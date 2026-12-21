@@ -1,8 +1,8 @@
 # Light Cycle C64 Remix – Plan
 
 This is where I'm taking *Light Cycle* on the C64 now that the faithful version is done. The remix is called **Light
-Cycle C64 Remix**. The game itself hasn't changed yet; the first remix code is a separate test program for the
-scrolling arena.
+Cycle C64 Remix**. As of 0.3.0 the game runs on the scrolling block arena, with the Oric's rules and pace still
+underneath.
 
 The first half of this page is what's settled and what the starting code looks like. The second half is the options
 I looked at and a proposed way through them, drawn up on 21-12-2026. I've chosen the playing area (Option C). The
@@ -15,6 +15,8 @@ rest of the proposals aren't decided until they move into the Decisions table.
 `src/` is a copy of the C64 version in my LightCycle project at its 0.3.0 freeze. It has the whole Oric game: the arena
 and wedges, both cycles, the computer player, bonus blocks, the explosion, scores, lives and the winner. It also has an
 intro picture and a demo. The menus and the hi-score table were never ported, so they're still to do here.
+
+![The starting point: the faithful C64 version's demo on its single hires screen](images/starting-point.png)
 
 The build matches the frozen one byte for byte (SHA-256 `99a80924eb8c6f83…`), which gives me a known good place to
 start changing things.
@@ -249,9 +251,9 @@ extra areas for the map, the music and the overflow.
 | Phase | Scope                                                   | State           |
 |:------|:--------------------------------------------------------|:----------------|
 | 0     | Project set up, starting build checked                  | Done 21-12-2026 |
-| 1     | Test build: block arena, scroll, bottom split           | Built; to try   |
-| 2     | Game logic on the block map; new speed model            | Proposed        |
-| 3     | Bike sprites, explosion, camera                         | Proposed        |
+| 1     | Test build: block arena, scroll, bottom split           | Done 21-12-2026 |
+| 2     | Game logic on the block map; new speed model            | Part done       |
+| 3     | Bike sprites, explosion, camera                         | Part done       |
 | 4     | Music hook and effect sharing, placeholder tune         | Proposed        |
 | 5     | Status pane, radar, palettes                            | Proposed        |
 | 6     | Arenas, several computer cycles, pick-ups, derez        | Proposed        |
@@ -302,6 +304,13 @@ border, and line 207 is a line where the VIC stops the processor for 40-odd cycl
 so the wait before the write has two lengths. The 8-line gap is needed whatever I do, because that's where the
 vertical scroll is stepped round to suit the pane.
 
+From 0.3.2 the cut is two writes. The first one changes only the vertical scroll, early in line 207 where it shows
+nothing and needs no timing. The second turns the picture black and is the timed one. As a single write it had a
+fault: with the vertical scroll at 0, a write that slipped a few cycles into line 208 made the VIC count a row too
+many, and the pane came out a row too high for that frame. That was the glitching I saw in the pane while riding up
+and down. With the scroll set first, a late second write does no harm. I've played the fixed build and the pane
+held steady.
+
 When the view crosses a character boundary the whole arena is copied from the map into the hidden screen, and the two
 screens swap at the next frame. The copy is about 7,400 processor cycles, a bit over a third of a PAL frame. Colour
 RAM is set once and never touched.
@@ -327,7 +336,205 @@ frames with the timed write redirected to the border colour so I could see where
 - Real hardware. VICE's `x64sc` is cycle-exact, but it has only been run there.
 - Sprites crossing line 207. A sprite on that line takes cycles from the processor and pushes the timed write later.
   Two small sprites should fit in the margin; six big ones may not, and may need the write timed a different way.
+  (0.3.2 took the risk out of this: the write that's left to be late is the harmless one, and the test holds with
+  both sprites parked on the line.)
 - Sprites below the arena. With no border at the bottom, a sprite near the lower edge hangs into the black gap. The
   marker is small enough not to matter; a full bike will need clipping.
 - A coloured pane. The pane's background has to be black as it stands, because the switch into text mode isn't timed.
 - Music. Nothing is playing from the interrupt yet, so its cost isn't in the frame count above.
+
+---
+
+## Phase 2: The Game on the Block Map
+
+The scroll engine has moved out of the test into the game (`src/scroll.s`), and the game's own modules now work in
+blocks. The scroll test is still there as a place to try changes to the split on their own.
+
+![The demo on the block arena: player 1 heading right, the wall and a wedge coming into view](images/block-arena.png)
+
+### What Changed
+
+| Part            | Now                                                        |
+|:----------------|:-----------------------------------------------------------|
+| Arena           | 256×128 blocks, walled, with the four wedges resized       |
+| Cycles          | On a block, gliding a pixel at a time toward the next      |
+| Turning         | Asked for at any time, taken at the next block             |
+| Reversing       | Ignored; on the Oric it was an instant crash               |
+| Crash test      | The block being entered, read from the map                 |
+| Trails          | Both solid, yellow and cyan; no dotted trail for player 2  |
+| Bonus blocks    | The Oric's 6×6 patterns in blocks, so 24 pixels square     |
+| Explosion       | The Oric's particles as blocks, in the crasher's colour    |
+| Round colour    | Walls red, blue, purple or green; the background is black  |
+| Status          | Names, scores, lives and TIME in the pane                  |
+| Map             | The whole arena in the pane, with a dot for each cycle     |
+| View            | Follows player 1; cuts to player 2 when player 2 crashes   |
+| Cycle graphics  | A white box marker until 0.4.0, then the Phase 3 bikes     |
+
+The computer player, the line drawing, the scoring and the sound are the same code as before, working in blocks
+through the same three plotting routines.
+
+### The Map in the Pane
+
+The view shows about a third of the arena's width, so the pane has a map of all of it: a 64×32-pixel box in the
+round's wall colour, at one pixel to four blocks. Player 1 is a yellow dot and player 2 a cyan one. The dots are
+sprites 2 and 3, because a character cell on the text screen can only hold one colour and two dots can land in the
+same cell. The map shows positions and the arena's edges only; trails, wedges and bonus blocks aren't on it. It's the
+radar I'd pencilled in for Phase 5, brought forward because the game needed it as soon as I played it.
+
+The pane also stays on screen between rounds now. It used to blank with the arena while each new round was built.
+I took that for the flicker I'd seen when I first played this build, and it wasn't: the real cause was the cut at
+line 207, fixed in 0.3.2 and described under Phase 1 above.
+
+### What Phase 2 Hasn't Done
+
+- **The speed model.** The plan put a new one in this phase, but that's open question 11, so the Oric time budget is
+  still in charge. A cycle covers a block every four Oric frames it moves in, which makes it about 6 blocks a second
+  in the demo and around 10 in a two-player game, 15 when boosting. On a 256-block arena that's slow: over 40 seconds
+  to cross it in the demo.
+- **Two players.** The view only follows player 1, so player 2 can't see where they are in a two-player game. That
+  waits on open question 8.
+- **The computer player's judgement.** It still only looks three blocks ahead and turns when it's blocked. In an arena
+  this size the two cycles can go a long time without meeting.
+
+### What's Been Checked
+
+From headless VICE captures of the demo on PAL and NTSC: rounds start, both cycles leave trails, crashes are scored
+and lives come off, bonus blocks appear, and the pane stays put. A debug build that marks any tick whose work runs
+past the frame (`-D CHECK_LATE`) showed one late tick a round and no more.
+
+I've since played it. The scroll is smooth and turning on the grid feels right. The map and the steadier pane came
+out of that session and have only been checked from captures so far. The sound and the joysticks are still to try
+properly.
+
+---
+
+## Phase 3: The Bikes
+
+The box markers are gone and each cycle is a multicolour sprite. This is the first part of Phase 3; the sprite
+explosion and the camera tuning are still to do.
+
+![The eight bike images: both players, four headings each](images/bike-designs.png)
+
+| Part          | Now                                                       |
+|:--------------|:----------------------------------------------------------|
+| Side view     | 12×8 sprite pixels, 24×8 on screen: six blocks by two     |
+| Top view      | 4×20 sprite pixels, 8×20 on screen                        |
+| Colours       | White and dark grey shared; yellow or cyan the bike's own |
+| Position      | Nose on the cycle's block, body back along its own trail  |
+| Crash test    | Unchanged: the block the nose is entering                 |
+| Bottom edge   | Lines below raster 207 are left out of the bike's shape   |
+
+I'd meant every heading to be 24 pixels long. A sprite is only 21 lines tall, so the bike seen from above stops at
+20, and it's drawn as a top view where the other is a side view.
+
+The drawings are text in `scripts/make_bikes.py`, one character to a sprite pixel, and `make bikes` turns them into
+`src/bikes.inc` and the picture above. They're a first pass and I expect to redraw them.
+
+The arena has no border underneath it, so a bike low in the view would hang down over the gap and the pane. Each
+bike has its own shape in RAM, copied from the image for its heading with the lines past line 207 left out. It's only
+copied again when the heading or the number of lines changes.
+
+A bike is shown while its nose is in view. That means player 2's bike appears and disappears a whole bike at a time
+at the left and top edges of the view, where the border would otherwise hide it gradually. I've left that until the
+two-player view is decided.
+
+### The Crash
+
+The Oric's explosion, 32 blocks flying out from the crash, looked small on an arena this size. 0.4.1 put a blast, a
+flash and a shake on top, and in play that still wasn't enough, so 0.4.2 goes further. It runs for about a second:
+
+| Part   | What it does                                                   |
+|:-------|:---------------------------------------------------------------|
+| Hit    | Everything stops for four frames with the arena white          |
+| Blast  | The bike becomes a ball, then a ring, then sparks, at 48×42    |
+| Shards | Four sprites fly out up to 143 pixels, white fading to red     |
+| Trail  | The crashed bike's trail burns white down to red and stays red |
+| Flash  | Arena and border go white, yellow, orange, red, brown, black   |
+| Shake  | The view jumps by up to 7 pixels, easing to 3, then 1, then 0  |
+| Noise  | The explosion's noise starts high and falls in pitch           |
+
+![A crash: the ring, the shards on their way out and the flash at red](images/crash-blast.png)
+
+The blast uses the crashed bike's own sprite and the shards use sprites 4 to 7, which nothing else needs yet. More
+than two bikes would want those sprites back. The pane neither flashes nor shakes. The blast borrows the bikes' shared
+dark grey as its orange, so the other bike's wheels turn orange until it's over. The trail burn is one colour
+register, which is why the whole trail goes at once. I've only seen this in captures and can't hear them.
+
+Checked from headless captures on PAL: the bike sits on its trail, both headings draw, and with the view pushed so
+player 1 rides along its foot the bike is cut off cleanly at the last arena line with nothing in the gap. I haven't
+seen it in motion yet.
+
+---
+
+## Dressing the Edges
+
+The walls and wedges are bare blocks, and the wedge's 2-in-1 slope shows every step. These are mock-ups of what could
+be done about it, drawn by `scripts/make_edge_mockups.py` to the game's real limits. A character's picture can depend
+only on its own four blocks, a multicolour pixel is two screen pixels wide, and a character has black, yellow, cyan
+and the wall colour. None of it is in the game; which to build is open question 13.
+
+![As it is now: a one-block wall, a stepped wedge and a dot in each character](mockups/0-current.png)
+
+**Wedges at 45°.** Stepped, then with each pair of corner-to-corner blocks drawn as a slope. The double-width pixels
+limit how smooth it gets, and the wedge has to start on an even block for the pairs to fall inside characters.
+
+![A 45° wedge, stepped](mockups/1a-wedge-45-stepped.png)
+![A 45° wedge with its steps drawn as slopes](mockups/1b-wedge-45-smooth.png)
+
+**A two-block wall with a pattern.** The character that is all wall gets its own 8×8 picture. Bonus blocks would
+take the same pattern.
+
+![Wall as panels](mockups/2a-wall-panel.png)
+![Wall as a tube](mockups/2b-wall-tube.png)
+![Wall as bricks](mockups/2c-wall-brick.png)
+
+**The grid.** Full lines, a dot for every block, or small crosses.
+
+![Grid lines](mockups/3a-grid-lines.png)
+![A dot for every block](mockups/3b-grid-block-dots.png)
+![Crosses](mockups/3c-grid-cross.png)
+
+**Together.** The panel wall, a smoothed 45° wedge and block dots.
+
+![Panel wall, smoothed 45° wedge and block dots together](mockups/4-combined.png)
+
+### What Was Built
+
+From 0.5.0 the game has the studs and the glow.
+
+![The game with studded walls, a solid wedge and the glow behind the grid](images/studs-and-glow.png)
+
+Three things came out differently from the mock-up. The mock-up's darker blue isn't a C64 colour, so the glow is
+light blue and blue lines on black. The grid stayed as dots, because crosses on every character were far too busy at
+full size. And the glow switches off for the first second of a crash, since the shard sprites take the processor
+time its colour changes need.
+
+The outer wall went from 1 block deep to 3 and the wedges were filled in, which is what gives the studs room. The
+wedges keep the Oric's random width and depth and weren't changed to 45°.
+
+### Textured Walls
+
+The first set was all lines, so this set goes further. The wall is three blocks deep and the wedge is a solid
+triangle, which gives whole characters of wall to carry a texture. The textures use a second colour: cyan for
+highlights and black for shadow. Cyan is player 2's trail colour, because the two trail colours are the only spare
+ones a character has, so player 2's trail matches the walls' highlights.
+
+![Hollow walls, lit along the inside edge](mockups/5a-neon-outline.png)
+![Bevelled studs](mockups/5b-studs.png)
+![Pipes, lit from above](mockups/5c-pipes.png)
+![Bricks](mockups/5d-bricks.png)
+![Riveted plate](mockups/5e-riveted-plate.png)
+
+Two things can go on top of any of them. The background colour can change line by line down the screen, for a glow
+behind the grid, and spare sprites can be ornaments that sit on the obstacles:
+
+![Studs with a blue glow behind the grid and crosses for the grid](mockups/5f-studs-with-backdrop.png)
+![Studs with a beacon sprite on the wedge's tip and on a bonus block](mockups/5g-studs-with-beacons.png)
+
+What a still can't show is movement. A texture is eight bytes, so rewriting it every few frames would make the walls
+pulse or flow for almost nothing.
+
+What can't be done is a different picture in each part of the wall. Every character code is taken up by the collision
+data, so there's one texture for solid wall and it repeats. Real pictures have to go where there's no collision: the
+pane, which has a whole character set of its own, and the title and menu screens.
+

@@ -1,44 +1,59 @@
-; Light Cycle (C64) — moving a cycle
+; Light Cycle C64 Remix — moving a cycle
 ;
-; Oric MovePlayer ($1356), EraseHead ($1476) and PlotCheckCrash ($0EC9),
-; ported line for line. Two differences, both from the Oric's platform:
+; The Oric moved a cycle a pixel at a time and drew a three-pixel arrowhead
+; in front of it. Here a cycle is on a block and moves toward the next one
+; a pixel at a time (zProgP1 / zProgP2; scroll.s places its sprite from
+; that). Every four pixels it arrives:
 ;
-; - Input: zAI chooses keys or the computer per player (the Oric only let
-;   the computer drive P2), so demo mode can run computer against computer.
-; - Crash: the Oric's PlotCheckCrash jumped straight to the crash code out
-;   of two subroutine levels (quirk 1). Here it sets zCrashed and returns
-;   from MovePlayer directly, leaving the stack balanced.
+; - the direction asked for since the last block is taken, unless it's
+;   straight back the way it came;
+; - it steps one block that way;
+; - if that block isn't empty it has crashed;
+; - otherwise the block becomes its trail.
+;
+; The pace is still the Oric's: this runs once per Oric frame (game.s), a
+; cycle moves a pixel on every frame while boosting and on every other
+; frame otherwise. Both trails are solid; the Oric's dotted trail for
+; player 2 told the two apart, which colour does now.
 
         .include "hw.inc"
         .include "zp.inc"
 
-        .import HiresAddr, PlotPixel, UnplotPixel, PixelSet
+        .import PixelSet, PlotXY
         .import ReadKeysP1, ReadKeysP2, ComputerAI, AIBoost
         .export MovePlayer
+
+BLOCK_PIXELS    = 4
 
         .segment "CODE"
 
 ; Move the current cycle (zX, zY, zDir, zPlayer) one Oric frame's worth.
+; Sets zCrashed if it runs into something.
 MovePlayer:
-        lda     zPlayer
-        bne     @p2
-        lda     zAI
-        lsr     a                       ; C = P1 is the computer
-        bcs     @computer
-        jsr     ReadKeysP1
-        jmp     @input
-@p2:    lda     zAI
-        and     #$02
-        bne     @computer
-        jsr     ReadKeysP2
-        jmp     @input
-@computer:
-        jsr     ComputerAI
-        jsr     AIBoost
-@input: lda     zInput
-        pha
-        and     #IN_BOOST
         ldx     zPlayer
+        lda     zAI
+        and     AiBit,x
+        bne     @computer
+        cpx     #0
+        bne     :+
+        jsr     ReadKeysP1
+        jmp     @latch
+:       jsr     ReadKeysP2
+@latch: ldx     zPlayer                 ; remember a direction if exactly one is held
+        lda     zInput
+        and     #$0F
+        tay
+        lda     Opposite,y
+        beq     @input
+        sty     zWantP1,x
+        bne     @input
+@computer:
+        lda     #$00                    ; boost every frame; steering waits for the block
+        sta     zInput
+        jsr     AIBoost
+@input: ldx     zPlayer
+        lda     zInput
+        and     #IN_BOOST
         lsr     a
         lsr     a
         lsr     a
@@ -48,30 +63,34 @@ MovePlayer:
         lda     zFrame
         and     zSlowP1,x               ; normal speed: move on even frames only
         beq     @move
-        pla
         rts
-@move:  pla
-        and     #$0F
-        beq     @keep
-        jsr     EraseHead
+@move:  inc     zProgP1,x
+        lda     zProgP1,x
+        cmp     #BLOCK_PIXELS
+        bcs     @arrive
+        rts
+
+@arrive:
+        lda     #$00
+        sta     zProgP1,x
+        lda     zAI
+        and     AiBit,x
+        beq     @turn
+        jsr     ComputerAI              ; looks ahead from (zX, zY) along zDir
+        ldx     zPlayer
         lda     zInput
         and     #$0F
-        cmp     #IN_UP                  ; a new direction only if exactly one is held
-        beq     @turn
-        cmp     #IN_DOWN
-        beq     @turn
-        cmp     #IN_LEFT
-        beq     @turn
-        cmp     #IN_RIGHT
-        beq     @turn
-        jmp     @step
-@turn:  sta     zDir
-        jmp     @step
-@keep:  jsr     EraseHead
-@step:  lda     zPlayer
-        beq     :+
-        inc     zFlicker
-:       lda     zDir
+        sta     zWantP1,x
+@turn:  ldy     zWantP1,x
+        beq     @step
+        lda     #$00
+        sta     zWantP1,x
+        lda     Opposite,y
+        beq     @step                   ; the computer never asks for two at once
+        cmp     zDir
+        beq     @step                   ; straight back: ignored
+        sty     zDir
+@step:  lda     zDir
         cmp     #IN_UP
         bne     :+
         dec     zY
@@ -84,166 +103,21 @@ MovePlayer:
 :       cmp     #IN_RIGHT
         bne     :+
         inc     zX
-
-        ; Draw the 3-pixel head ahead of the new position, crash-testing each
-        ; pixel, then test the pixel straight ahead.
-:       lda     zDir
-        cmp     #IN_UP
-        bne     @down
-        ldx     zX
-        ldy     zY
-        dey
-        dey
-        jsr     PlotCheckCrash          ; (x, y-2)
-        jsr     PlotPixel
-        dex
-        iny
-        jsr     PlotCheckCrash          ; (x-1, y-1)
-        jsr     PlotPixel
-        inx
-        inx
-        jsr     PlotCheckCrash          ; (x+1, y-1)
-        jsr     PlotPixel
-        dex
-        jsr     PlotCheckCrash          ; (x, y-1)
-        lda     zDir
-@down:  cmp     #IN_DOWN
-        bne     @left
-        ldx     zX
-        ldy     zY
-        dex
-        iny
-        jsr     PlotCheckCrash          ; (x-1, y+1)
-        jsr     PlotPixel
-        inx
-        iny
-        jsr     PlotCheckCrash          ; (x, y+2)
-        jsr     PlotPixel
-        inx
-        dey
-        jsr     PlotCheckCrash          ; (x+1, y+1)
-        jsr     PlotPixel
-        dex
-        jsr     PlotCheckCrash          ; (x, y+1)
-        lda     zDir
-@left:  cmp     #IN_LEFT
-        bne     @right
-        ldx     zX
-        ldy     zY
-        dey
-        dex
-        jsr     PlotCheckCrash          ; (x-1, y-1)
-        jsr     PlotPixel
-        dex
-        iny
-        jsr     PlotCheckCrash          ; (x-2, y)
-        jsr     PlotPixel
-        inx
-        iny
-        jsr     PlotCheckCrash          ; (x-1, y+1)
-        jsr     PlotPixel
-        dey
-        jsr     PlotCheckCrash          ; (x-1, y)
-        lda     zDir
-@right: cmp     #IN_RIGHT
-        bne     @trail
-        ldx     zX
-        ldy     zY
-        inx
-        dey
-        jsr     PlotCheckCrash          ; (x+1, y-1)
-        jsr     PlotPixel
-        inx
-        iny
-        jsr     PlotCheckCrash          ; (x+2, y)
-        jsr     PlotPixel
-        dex
-        iny
-        jsr     PlotCheckCrash          ; (x+1, y+1)
-        jsr     PlotPixel
-        dey
-        jsr     PlotCheckCrash          ; (x+1, y)
-
-        ; The trail pixel; P2's is plotted on alternate steps only (dotted).
-@trail: lda     zPlayer
-        beq     :+
-        lda     zFlicker
-        and     #$01
-        bne     @done
 :       ldx     zX
         ldy     zY
-        jsr     HiresAddr
-        jsr     PlotPixel
-@done:  rts
-
-; Oric PlotCheckCrash ($0EC9): if pixel (X, Y) is lit the current cycle has
-; crashed. Otherwise returns with zPix/zMask addressing it; keeps X, Y.
-; On a crash: sets zCrashed and returns from MovePlayer (its only caller).
-PlotCheckCrash:
         jsr     PixelSet
-        bcs     @crash
+        bcc     @free
+        inc     zCrashed
         rts
-@crash: inc     zCrashed
-        pla                             ; drop the return into MovePlayer
-        pla
-        rts                             ; ...and return to MovePlayer's caller
+@free:  lda     zPlayer
+        clc
+        adc     #BLOCK_P1
+        sta     zPlotState
+        jmp     PlotXY
 
-; Oric EraseHead ($1476): clear the three head pixels for zDir at (zX, zY).
-EraseHead:
-        lda     zDir
-        cmp     #IN_UP
-        bne     @down
-        ldx     zX
-        ldy     zY
-        dey
-        dey
-        jsr     UnplotPixel
-        dex
-        iny
-        jsr     UnplotPixel
-        inx
-        inx
-        jsr     UnplotPixel
-        lda     zDir
-@down:  cmp     #IN_DOWN
-        bne     @left
-        ldx     zX
-        ldy     zY
-        dex
-        iny
-        jsr     UnplotPixel
-        inx
-        iny
-        jsr     UnplotPixel
-        inx
-        dey
-        jsr     UnplotPixel
-        lda     zDir
-@left:  cmp     #IN_LEFT
-        bne     @right
-        ldx     zX
-        ldy     zY
-        dey
-        dex
-        jsr     UnplotPixel
-        dex
-        iny
-        jsr     UnplotPixel
-        inx
-        iny
-        jsr     UnplotPixel
-        lda     zDir
-@right: cmp     #IN_RIGHT
-        bne     @done
-        ldx     zX
-        ldy     zY
-        inx
-        dey
-        jsr     UnplotPixel
-        inx
-        iny
-        jsr     UnplotPixel
-        dex
-        iny
-        jsr     UnplotPixel
-@done:  rts
+        .segment "RODATA"
+
+AiBit:          .byte   %01, %10
+; The direction opposite each single direction; 0 for none or several.
+Opposite:       .byte   0, IN_LEFT, IN_RIGHT, 0, IN_UP, 0, 0, 0
+                .byte   IN_DOWN, 0, 0, 0, 0, 0, 0, 0

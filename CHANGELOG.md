@@ -2,6 +2,191 @@
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- `docs/ORIC_ORIGINAL.md`: a summary of the 1983 Oric game, a table of how the remix differs so far, and a link to
+  the Light-Cycle-Oric repository. It's the handbook's last chapter.
+- A Background section in the README.
+- The handbook's header has a picture of the two bike sprites (`docs/images/handbook-header.png`, from
+  `make handbook-art`). `heroArt` in `docs/handbook.json` names it.
+- The PSS advert for its Oric-1 range in the Oric chapter.
+
+### Changed
+
+- The handbook's sidebar picture shows the two bike sprites where it had the white box markers. It's 352×224, up
+  from 224×160, to fit them.
+- The handbook's first group is called "The game and the plan". It had the same name as its first chapter.
+- The platform layer and open questions chapters have Remix in their titles.
+
+---
+
+## [0.5.0] 21-12-2026 – Studded walls and a glow
+
+### Added
+
+- Wall blocks are drawn as bevelled studs: a cyan highlight along the top and left, the wall colour for the face and
+  a black shadow, with a cyan edge wherever wall meets an empty block inside a character. `InitScroll` works the
+  256 characters out from one 8-byte tile.
+- A backdrop glow behind the grid: the background colour changes line by line for 17 lines from raster 98, in light
+  blue and blue lines that thin out going down. It's a third raster interrupt (`IrqGlow`). It switches off during a
+  crash's flash and while the shards are flying.
+
+### Changed
+
+- The outer wall is 3 blocks deep, up from 1, so the studs have something to sit on. The playing area is 2 blocks
+  smaller on every side.
+- The four wedges are solid where they were two lines, and reach 2 blocks further in so they stand as far out from
+  the deeper wall as before. Filling them adds a little to the time a round takes to set up.
+- Player 2's trail and the walls' highlights are the same cyan, because it's one colour register. When player 2
+  crashes, the highlights burn with the trail.
+
+---
+
+## [0.4.2] 21-12-2026 – A crash with more to it
+
+### Changed
+
+- The 0.4.1 crash wasn't impactful enough in play, so there's more of it and it lasts twice as long, about a second.
+- Everything stops for four frames on the hit, with the arena white, before anything moves.
+- Four shard sprites (sprites 4 to 7, at double size) fly out from the crash, up to 143 pixels, fading from white
+  through yellow and orange to red.
+- The crashed bike's trail burns white, yellow and orange and ends up red. It stays red until the next round.
+- The flash lasts nine ticks in place of four and the shake 26 in place of 14.
+- The explosion's noise starts high and falls in pitch. I can't hear the captures, so this is untested.
+
+---
+
+## [0.4.1] 21-12-2026 – A bigger crash
+
+### Added
+
+- The crash has a sprite blast, a flash and a shake on top of the flying blocks. The crashed bike turns into a ball
+  that grows into a ring and breaks up into sparks, at double size (48×42 pixels). The arena and border flash white,
+  yellow, orange and red over the first four ticks, and the view shakes by up to 7 pixels, dying away over about
+  half a second. The pane doesn't flash or shake.
+- `ViewShake` in `scroll.s`, and four blast frames worked out by `scripts/make_bikes.py`.
+- `scripts/make_edge_mockups.py`, which draws the mock-ups in `docs/mockups/` of ways to dress the arena's edges.
+  Nothing in the game uses them yet; it's open question 13. A second set has textured walls in two colours, a
+  backdrop glow and sprite ornaments.
+
+### Fixed
+
+- Zero page is cleared at start-up. A game variable was being read before it was set, so the demo played out
+  differently whenever a new variable moved the others along. I haven't tracked down which variable it is.
+
+### Changed
+
+- The bikes' dark grey turns orange while a blast is showing, so the other bike's wheels are orange for that half
+  second.
+
+---
+
+## [0.4.0] 21-12-2026 – The bikes
+
+### Added
+
+- Each cycle is a multicolour sprite bike in place of the white box marker: 24×8 pixels seen from the side when it's
+  heading left or right, 8×20 seen from above when it's heading up or down. Both bikes share white and dark grey, and
+  each has its trail's colour as its own.
+- `scripts/make_bikes.py` and `make bikes`: the bikes are drawn as text in the script, which writes `src/bikes.inc`
+  and `docs/images/bike-designs.png`.
+- A `-D BIKE_LOW` debug option in `scroll.s` that keeps player 1 at the foot of the view.
+
+### Changed
+
+- A bike low in the view is cut off at the last arena line, so it never hangs over the gap or the pane.
+- The crash test is unchanged: the block the bike's nose is entering. Open questions 1, 2 and 3 are resolved.
+
+### Not Changed Yet
+
+- The explosion is still blocks, and the camera is as it was.
+- A bike shows only while its nose is in view, so player 2's can pop in and out at the view's edges.
+
+---
+
+## [0.3.2] 21-12-2026 – The pane glitch
+
+### Fixed
+
+- The pane jumped up a row for single frames while the view scrolled vertically, losing its names row at the top and
+  showing nothing in its bottom row. The cut at raster line 207 was one timed write that set the vertical scroll and
+  blacked the picture together. With the vertical scroll at 0, a write that slipped into line 208 made the VIC count
+  a row too many. The cut is now two writes: the scroll first, where timing doesn't matter, then the blackout. In a
+  recording of play, 96 of 1766 frames had the fault. Played again after the fix, the pane held steady.
+
+### Added
+
+- `-D JITTER` and `-D FORCE_YS0` in the scroll test, which reproduce the fault on the old code. With them, and with
+  both sprites on the split line, the pane now holds in every sampled frame on PAL and NTSC.
+
+### Changed
+
+- `*.avi` is ignored by git, so VICE recordings saved in the project folder stay out of the repo.
+
+---
+
+## [0.3.1] 21-12-2026 – A map in the pane
+
+### Added
+
+- A map of the whole arena in the middle of the pane: a 64×32-pixel box in the round's wall colour, with a yellow dot
+  for player 1 and a cyan dot for player 2. It's one pixel to four blocks, so its edges are the arena's walls. The
+  dots are sprites 2 and 3. Trails, wedges and bonus blocks aren't drawn on it.
+- `ArenaHide` in `scroll.s`, which blacks the arena out and leaves the pane showing.
+- A `-D SPRITES_ON_CUT` option in the scroll test that parks both sprites across the split line, for checking the
+  cut.
+- The HTML handbook, `docs/LIGHT_CYCLE_C64.html`, built from the Markdown by `make docs-html`. The generator, its
+  templates and its tests are the ones from my Light Cycle C16 and Tycoon Tex repositories. `make docs-check` and
+  `make test-docs` check it.
+- New chapters: How to Play (`docs/GAMEPLAY.md`), Build and Run (`docs/BUILD_AND_RUN.md`) and Maintaining the HTML
+  Documentation (`docs/HTML_DOCUMENTATION.md`).
+- `make badges`, `make handbook-art` and `make readme-shots`, with README badges and fresh screenshots.
+
+### Changed
+
+- The pane stays up between rounds. Until now the whole screen blanked while each new arena was built and the pane
+  was redrawn from scratch, which showed as a flicker. Only the arena goes black now.
+- TIME has moved left, next to player 1's score, to make room for the map.
+- The README is rewritten round the Remix name, with where the project is up to and a table of the phases.
+
+### Fixed
+
+- The scroll test didn't build after 0.3.0, because `hw.inc` had gained the same names it defined for itself. It now
+  takes the map's address and size from `hw.inc`.
+
+---
+
+## [0.3.0] 21-12-2026 – The game on the block arena
+
+### Added
+
+- `src/scroll.s`: the scrolling arena and its fixed status pane, moved in from the scroll test.
+- A `-D CHECK_LATE` debug option in `game.s` that turns the border red if a tick's work overruns its frame.
+
+### Changed
+
+- The arena is a 256×128-block map in place of the 240×200 hires bitmap. `PlotXY`, `UnplotPixel` and `PixelSet` keep
+  their contracts and work on blocks, so the computer player, line drawing, bonus blocks and explosion run on them
+  unchanged apart from sizes.
+- Cycles move block to block, gliding a pixel at a time. A turn is taken at the next block and a reversal is ignored.
+  The crash test is the block being entered.
+- Both trails are solid, yellow for player 1 and cyan for player 2. The Oric's three-pixel arrowhead and player 2's
+  dotted trail are gone; each cycle has a marker sprite for now.
+- Walls, wedges and start positions are resized for the new arena. The round's random colour is the walls'; the
+  background stays black.
+- Names, scores, lives and TIME are in the four-row pane under the arena. The side panels are gone.
+- The view follows player 1, and cuts to player 2 for player 2's crash.
+- The build is no longer byte-identical to the 0.1.0 starting point.
+
+### Not Changed Yet
+
+- The pace still comes from the Oric time budget, which is slow across an arena this size.
+- Two-player games run, but player 2 has no view of their own.
+
+---
+
 ## [0.2.0] 21-12-2026 – Scroll test
 
 ### Added

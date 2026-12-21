@@ -39,22 +39,35 @@ SID_VOLUME      = $D418
 
 ; Memory layout: VIC bank 1 ($4000-$7FFF), see docs/REMIX_PLAN.md
 VIC_BANK_BITS   = %10           ; $DD00 value selecting bank 1
-TEXT_SCREEN     = $4400         ; menus: 40x25 screen codes
-CHARSET         = $4800         ; menus and bitmap glyphs (copy of ROM font for now)
-BITMAP_COLOURS  = $5C00         ; bitmap mode: ink (hi nibble) / paper (lo nibble) per cell
-BITMAP          = $6000         ; 320x200 hires bitmap
+SPRITE_SHAPES   = $4000         ; 16 shapes of 64 bytes
+TEXT_SCREEN     = $4400         ; menus: 40x25 screen codes; rows 20-23 are the game's status pane
+CHARSET         = $4800         ; menus and the pane (copy of ROM font for now)
+ARENA_CHARS     = $5000         ; the 256 block characters
+SCREEN_A        = $5800         ; the arena's two screens, double buffered
+SCREEN_B        = $5C00         ; ...the second shares its RAM with the intro's colours
+BITMAP_COLOURS  = $5C00         ; intro picture: screen colours (unpacked each time it shows)
+BITMAP          = $6000         ; intro picture: 160x200 multicolour bitmap
 COLOUR_RAM      = $D800
+MAP             = $8000         ; the arena: 128 x 64 characters, RAM under the BASIC ROM
 
 ; $D018 values: screen at bank+nibble*$400, charset/bitmap at bank+bits*$400
 MEMSETUP_TEXT   = ((TEXT_SCREEN - $4000) / $400) << 4 | ((CHARSET - $4000) / $400)
 MEMSETUP_BITMAP = ((BITMAP_COLOURS - $4000) / $400) << 4 | $08
 
-; Arena: the Oric's 240x200 HIRES area, centred with 5 cells of panel either side
-ARENA_X_OFFSET  = 40            ; screen x = game x + 40
-ARENA_WIDTH     = 240
-ARENA_HEIGHT    = 200
-ARENA_COL0      = ARENA_X_OFFSET / 8        ; first arena cell column (5)
-ARENA_COLS      = ARENA_WIDTH / 8           ; 30
+; Arena: a map of MAP_W x MAP_H characters, each four 4x4-pixel blocks. Game
+; coordinates are blocks: x 0-255, y 0-127, one byte each.
+MAP_W           = 128
+MAP_H           = 64
+ARENA_H         = MAP_H * 2     ; blocks; the width is 256, a whole byte
+ARENA_ROWS      = 20            ; character rows of arena above the pane
+PANE_ROW        = 20            ; the pane's first row on TEXT_SCREEN
+RADAR_COL       = 16            ; the map in the pane: 8 x 4 characters from this column, 64 x 32 pixels
+
+; Block states: two bits each, which are also the multicolour pixel pairs
+BLOCK_EMPTY     = 0
+BLOCK_P1        = 1             ; $D022
+BLOCK_P2        = 2             ; $D023
+BLOCK_WALL      = 3             ; colour RAM
 
 ; String terminator for PrintText (screen code 0 is '@')
 STR_END         = $FF

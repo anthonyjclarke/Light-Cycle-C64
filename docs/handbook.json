@@ -1,0 +1,48 @@
+{
+    "output": "docs/LIGHT_CYCLE_C64.html",
+    "title": "Light Cycle C64 Remix",
+    "brand": [
+        "LIGHT CYCLE",
+        "C64 REMIX"
+    ],
+    "edition": "C64 Remix · Complete documentation",
+    "eyebrow": "THE C64 REMIX HANDBOOK",
+    "lead": "My 1983 Oric game remixed for the Commodore 64: where it came from, how it plays, the plan, and the code behind it.",
+    "mascot": "docs/images/handbook-sidebar.png",
+    "icon": "docs/images/handbook-icon.png",
+    "heroArt": "docs/images/handbook-header.png",
+    "heroArtAlt": "The yellow and cyan cycles passing each other, their trails behind them",
+    "mascotAlt": "Two trails riding at each other inside the arena wall",
+    "description": "Light Cycle C64 Remix: the remix of my 1983 Oric game for the Commodore 64, with how to play, the build, the remix plan, the open questions and the platform layer.",
+    "includes": "the screenshots, the badges and the handbook's own pictures",
+    "groups": [
+        {
+            "id": "guide",
+            "label": "The game and the plan",
+            "sources": [
+                "README.md",
+                "docs/GAMEPLAY.md",
+                "docs/BUILD_AND_RUN.md",
+                "docs/REMIX_PLAN.md",
+                "docs/UNRESOLVED.md"
+            ]
+        },
+        {
+            "id": "internals",
+            "label": "How it works",
+            "sources": [
+                "docs/PLATFORM_LAYER.md",
+                "reference/README.md"
+            ]
+        },
+        {
+            "id": "reference",
+            "label": "Reference and maintenance",
+            "sources": [
+                "CHANGELOG.md",
+                "docs/HTML_DOCUMENTATION.md",
+                "docs/ORIC_ORIGINAL.md"
+            ]
+        }
+    ]
+}

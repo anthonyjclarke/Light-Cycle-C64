@@ -9,7 +9,7 @@
         .include "hw.inc"
         .include "zp.inc"
 
-        .export InitTiming, WaitTick, WaitTicks, Delay
+        .export InitTiming, SetPlainIrq, WaitTick, WaitTicks, Delay
 
 IRQ_LINE = 251                          ; bottom border, below the 200 visible lines
 
@@ -28,7 +28,14 @@ InitTiming:
         bcc     :+
         inx
 :       stx     zIsPAL
+        lda     #0
+        sta     zTick
+        ; fall through
 
+; The plain frame interrupt: one tick a frame and nothing else. The arena
+; swaps in its own pair (scroll.s) and comes back here with ArenaOff.
+; Expects IRQs masked.
+SetPlainIrq:
         lda     #<IrqHandler
         sta     VEC_IRQ
         lda     #>IrqHandler
@@ -46,8 +53,6 @@ InitTiming:
         lda     #$01
         sta     VIC_IRQ_MASK            ; raster IRQ only
         sta     VIC_IRQ_FLAG
-        lda     #0
-        sta     zTick
         rts
 
 IrqHandler:

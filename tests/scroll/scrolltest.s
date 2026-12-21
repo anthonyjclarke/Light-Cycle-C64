@@ -34,17 +34,15 @@
 
 ; ---------------------------------------------------------------- layout
 
-SCREEN_A        = $4400                 ; arena screens, double buffered
-SCREEN_B        = $4800
+; The map, its size and the block characters' address come from hw.inc, as
+; the game's do. The screens are the test's own.
+
+VIEW_A        = $4400                 ; arena screens, double buffered
+VIEW_B        = $4800
 PANE_SCREEN     = $4C00                 ; rows 20-23 are shown
-ARENA_CHARS     = $5000                 ; the 256 block characters
 PANE_CHARS      = $5800                 ; ROM font copy
 SPRITE_SHAPE    = $4000                 ; shape 0 of bank 1
-MAP             = $8000                 ; 128 x 64 characters, $8000-$9FFF
 
-MAP_W           = 128
-MAP_H           = 64
-ARENA_ROWS      = 20
 VIEW_W          = 304                   ; visible arena pixels
 VIEW_H          = 153
 CAM_MAX_X       = MAP_W * 8 - VIEW_W    ; 720
@@ -52,8 +50,8 @@ CAM_MAX_Y       = MAP_H * 8 - VIEW_H    ; 359
 CAM_STEP        = 3                     ; most the view moves in a frame
 LEAD            = 48                    ; pixels the view leads the cycle by
 
-D018_A          = ((SCREEN_A - $4000) / $400) << 4 | ((ARENA_CHARS - $4000) / $400)
-D018_B          = ((SCREEN_B - $4000) / $400) << 4 | ((ARENA_CHARS - $4000) / $400)
+D018_A          = ((VIEW_A - $4000) / $400) << 4 | ((ARENA_CHARS - $4000) / $400)
+D018_B          = ((VIEW_B - $4000) / $400) << 4 | ((ARENA_CHARS - $4000) / $400)
 D018_PANE       = ((PANE_SCREEN - $4000) / $400) << 4 | ((PANE_CHARS - $4000) / $400)
 
 LINE_FRAME      = 252                   ; frame IRQ: below the bottom border's start
@@ -315,14 +313,14 @@ MakeSprite:
 InitScreens:
         ldx     #0
 @clear: lda     #0
-        sta     SCREEN_A,x
-        sta     SCREEN_A + $100,x
-        sta     SCREEN_A + $200,x
-        sta     SCREEN_A + $300,x
-        sta     SCREEN_B,x
-        sta     SCREEN_B + $100,x
-        sta     SCREEN_B + $200,x
-        sta     SCREEN_B + $300,x
+        sta     VIEW_A,x
+        sta     VIEW_A + $100,x
+        sta     VIEW_A + $200,x
+        sta     VIEW_A + $300,x
+        sta     VIEW_B,x
+        sta     VIEW_B + $100,x
+        sta     VIEW_B + $200,x
+        sta     VIEW_B + $300,x
         lda     #$20
         sta     PANE_SCREEN,x
         sta     PANE_SCREEN + $100,x
@@ -357,8 +355,8 @@ InitScreens:
 
         lda     #(SPRITE_SHAPE - $4000) / 64
         ldx     #7
-@ptrs:  sta     SCREEN_A + $3F8,x
-        sta     SCREEN_B + $3F8,x
+@ptrs:  sta     VIEW_A + $3F8,x
+        sta     VIEW_B + $3F8,x
         sta     PANE_SCREEN + $3F8,x
         dex
         bpl     @ptrs
@@ -486,18 +484,35 @@ IrqSplit:
         pha
         lda     #$01
         sta     VIC_IRQ_FLAG
+        .if SHOW_CUT .or .defined(JITTER) ; vary the handler's phase against the raster, as the
+        lda     zTick                   ; game's busier main loop does
+        and     #$07
+        tax
+:       dex
+        bpl     :-
+        .endif
         ldx     #$5E                    ; ECM (black with MCM), 25 rows, ys = 6
         ldy     #$18                    ; still MCM, 40 columns, xs = 0
         lda     #LINE_CUT
 @w207:  cmp     VIC_RASTER
         bne     @w207
-        ; Line 207, cycle 3-9. The write wants to be at cycle 57 or later.
+        ; Line 207, cycle 3-9, with the carry set by the compare. Two writes
+        ; make the cut. The first changes only the vertical scroll, to 6, so
+        ; that line 208 can't be a bad line: it shows nothing, so it needs no
+        ; timing. The second turns the picture black and is timed to land
+        ; once the 38-column window has closed, but it's harmless if sprites
+        ; push it into line 208. (One write did both jobs until 0.3.2. With
+        ; ys = 0, if it slipped into line 208 the VIC counted a row too many
+        ; and the pane came out a row high.) When ys = 7, line 207 is a bad
+        ; line: the VIC does the waiting, and line 208 is safe anyway.
         lda     zSplitBad               ; 3
-        bne     @cut                    ; 2: on a bad line the VIC does the waiting
-        lda     #9                      ; 2
-        sec                             ; 2
-        nop                             ; 2
-@delay: sbc     #1                      ; 9 x 5 - 1 = 44: the write is at cycle 61-67
+        bne     @cut                    ; 2
+        lda     zLiveD011               ; 3
+        and     #$F8                    ; 2
+        ora     #$06                    ; 2
+        sta     VIC_CTRL1               ; 4
+        lda     #7                      ; 2
+@delay: sbc     #1                      ; 7 x 5 - 1 = 34: the second write is at cycle 59-65
         bne     @delay
 @cut:
         .if SHOW_CUT
@@ -1078,7 +1093,7 @@ Redraw:
         ldx     #39
 CopyB:  .repeat ARENA_ROWS, row
         lda     MAP,x
-        sta     SCREEN_B + row * 40,x
+        sta     VIEW_B + row * 40,x
         .endrepeat
         dex
         bmi     :+
@@ -1100,7 +1115,7 @@ RedrawToA:
         ldx     #39
 CopyA:  .repeat ARENA_ROWS, row
         lda     MAP,x
-        sta     SCREEN_A + row * 40,x
+        sta     VIEW_A + row * 40,x
         .endrepeat
         dex
         bmi     :+
@@ -1190,6 +1205,25 @@ PlaceSprites:
         sta     zPendSprOn
 @next:  dex
         bpl     @bike
+        .ifdef FORCE_YS0                ; hold the vertical scroll at 0, where a late cut makes
+        lda     #$10                    ; line 208 a bad line
+        sta     zPendD011
+        .endif
+        .ifdef SPRITES_ON_CUT           ; worst case for the split: both sprites across line 207
+        lda     #200                    ; and the vertical scroll at 0
+        sta     zPendSprY
+        sta     zPendSprY + 1
+        lda     #100
+        sta     zPendSprX
+        lda     #150
+        sta     zPendSprX + 1
+        lda     #$03
+        sta     zPendSprOn
+        lda     #0
+        sta     zPendSprMsb
+        lda     #$10
+        sta     zPendD011
+        .endif
         rts
 
 ; ---------------------------------------------------------------- the pane
@@ -1265,10 +1299,10 @@ MapRowHi:       .repeat MAP_H, row
                 .byte   >(MAP + row * MAP_W)
                 .endrepeat
 ScrRowLo:       .repeat ARENA_ROWS, row
-                .byte   <(SCREEN_A + row * 40)
+                .byte   <(VIEW_A + row * 40)
                 .endrepeat
 ScrRowHi:       .repeat ARENA_ROWS, row         ; screen A; add zFrontHi for B
-                .byte   >(SCREEN_A + row * 40)
+                .byte   >(VIEW_A + row * 40)
                 .endrepeat
 
 ; Directions: 0 up, 1 right, 2 down, 3 left

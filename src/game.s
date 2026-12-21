@@ -1,4 +1,4 @@
-; Light Cycle (C64) — rounds and the game loop
+; Light Cycle C64 Remix — rounds and the game loop
 ;
 ; Oric RoundStart ($1755), GameLoop ($177A), EngineSound ($0974) and the
 ; crash path (Crash, $0ED9), re-hosted on a fixed 50/60 Hz tick.
@@ -20,9 +20,10 @@
         .include "hw.inc"
         .include "zp.inc"
 
-        .import ClearBitmap, BitmapOn, SetPanelColour
-        .import DrawHud, TickTime, AwardOpponent
-        .import DrawBorder, SetPaperColour, DrawObstacles, RandomStarts, ArenaPaper
+        .import ClearMap, ArenaOn, ArenaHide, ViewUpdate, ViewSnap
+        .importzp zArenaOn
+        .import DrawHud, HudRound, TickTime, AwardOpponent
+        .import DrawBorder, SetArenaColours, DrawObstacles, RandomStarts
         .import MovePlayer, BonusBlocks, Explosion
         .import WaitTick, WaitTicks
         .import EnginesOn, EngineTone, ExplosionSfx, StartSweep
@@ -67,18 +68,22 @@ SetupFrameCost:
         bne     @ai
         rts
 
-; Oric RoundStart: a fresh arena and the engines' rising sweep.
+; Oric RoundStart: a fresh arena and the engines' rising sweep. The arena
+; is built in the map while it's blacked out, then shown. The pane is drawn
+; whole for a game's first round and left up between rounds: every value
+; in it is already kept current as it changes.
 RoundStart:
+        jsr     ArenaHide
         jsr     RandomStarts
-        jsr     ClearBitmap
+        jsr     ClearMap
+        jsr     SetArenaColours
         jsr     DrawBorder
-        jsr     SetPaperColour
-        lda     ArenaPaper              ; panels on the round's paper, as the
-        ora     #COL_WHITE << 4         ; Oric's status rows were
-        jsr     SetPanelColour
-        jsr     DrawHud
-        jsr     BitmapOn
         jsr     DrawObstacles
+        lda     zArenaOn
+        bne     :+
+        jsr     DrawHud
+:       jsr     HudRound
+        jsr     ArenaOn
         lda     #$00
         sta     zCrashed
         sta     zBudget
@@ -97,6 +102,10 @@ RoundStart:
 ; worth of Oric time. Returns with zCrashed set if a cycle crashed.
 RunTick:
         jsr     WaitTick
+        .ifdef CHECK_LATE               ; build with -D CHECK_LATE: the border turns red for
+        lda     zTick                   ; the rest of the round if a tick's work overruns
+        sta     LateTick
+        .endif
         ldx     zIsPAL
         lda     zBudget
         clc
@@ -143,7 +152,20 @@ RunTick:
         lda     #$00                    ; too far behind: drop the backlog
         sta     zBudget
         sta     zBudget + 1
-@done:  rts
+@done:  jsr     ViewUpdate              ; the view follows, once a tick
+        .ifdef CHECK_LATE
+        lda     zTick
+        cmp     LateTick
+        beq     :+
+        lda     #COL_RED
+        sta     VIC_BORDER
+        inc     LateCount               ; shown as two raw screen codes in the pane's last row
+        lda     LateCount
+        sta     TEXT_SCREEN + 23 * 40
+        lda     zCrashed
+        sta     TEXT_SCREEN + 23 * 40 + 2
+:       .endif
+        rts
 
 ; Oric GameLoop, one frame (without its FrameDelay).
 OricFrame:
@@ -216,6 +238,13 @@ EngineSound:
 ; short pause (10 x FrameDelay on the Oric: 0.01-0.12 s by speed; zSpeed
 ; frames here). Returns Z = 1 if that was the crashed player's last life.
 Crash:
+        ldy     zPlayer                 ; the view is on player 1: cut to player 2's crash
+        beq     :+
+        jsr     ViewSnap
+:       lda     zPlayer                 ; the burst is in the crashed cycle's colour
+        clc
+        adc     #BLOCK_P1
+        sta     zPlotState
         jsr     ExplosionSfx
         jsr     Explosion
         jsr     AwardOpponent
@@ -237,3 +266,9 @@ FrameCostHi:
         .endrepeat
 TickLo:         .byte   <TICK_NTSC, <TICK_PAL       ; indexed by zIsPAL
 TickHi:         .byte   >TICK_NTSC, >TICK_PAL
+
+        .ifdef CHECK_LATE
+        .segment "BSS"
+LateTick:       .res 1
+LateCount:      .res 1
+        .endif

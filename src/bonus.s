@@ -7,8 +7,9 @@
 ;
 ; The Oric works on whole HIRES bytes: a 6-pixel column (x = col * 6) and
 ; "empty" means the byte is $40. Here the same 6x6 area is tested and drawn
-; pixel by pixel. The timers count Oric frames, which GameLoop runs at the
-; Oric's measured rate, so blocks appear as often as on the Oric.
+; block by block, in the wall colour, so a bonus block is 24 pixels square.
+; The timers count Oric frames, which GameLoop runs at the Oric's measured
+; rate, so blocks appear as often as on the Oric.
 
         .include "hw.inc"
         .include "zp.inc"
@@ -38,13 +39,13 @@ BonusBlocks:
         and     #$1F
         clc
         adc     #$03
-        sta     zBonusCol               ; byte column 3-34: x 18-204
+        sta     zBonusCol               ; column 3-34: x 18-204
 @row:   jsr     Random
         lda     zRnd3
-        cmp     #$A0
+        cmp     #$60
         bcs     @row
         adc     #$12
-        sta     zBonusRow               ; y 18-177
+        sta     zBonusRow               ; y 18-113
         ; the 6x6 area must be empty
         jsr     BlockLeft
         lda     #6
@@ -99,6 +100,8 @@ BlockLeft:
 ; a clear bit clears the pixel, as writing the Oric byte did.
 DrawBonusFrame:
         stx     zTmp0
+        lda     #BLOCK_WALL
+        sta     zPlotState
         jsr     BlockLeft
         lda     #0
         sta     zTmp2                   ; row 0-5
