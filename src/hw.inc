@@ -61,6 +61,8 @@ MAP_H           = 64
 ARENA_H         = MAP_H * 2     ; blocks; the width is 256, a whole byte
 ARENA_ROWS      = 20            ; character rows of arena above the pane
 PANE_ROW        = 20            ; the pane's first row on TEXT_SCREEN
+RADAR_CODE      = $C0           ; the map's 32 characters: screen codes $C0-$DF, row by row
+RADAR_CHARS     = CHARSET + RADAR_CODE * 8
 RADAR_COL       = 16            ; the map in the pane: 8 x 4 characters from this column, 64 x 32 pixels
 
 ; Block states: two bits each, which are also the multicolour pixel pairs

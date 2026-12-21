@@ -2,6 +2,25 @@
 
 ---
 
+## [0.7.0] 22-12-2026 – The radar, life icons and palettes
+
+### Added
+
+- The map in the pane is a real radar. Its 32 characters are a 64×32 bitmap, and every block that's set lights its
+  pixel, so it shows the walls, the wedges, both trails and the bonus blocks. `RadarClear` wipes it each round.
+- The cycles' dots on the map flash, off for four frames in sixteen, so they stand out from the trails.
+- A round has a palette: its wall colour and the two colours of the glow. Blue walls get a red glow and green walls
+  an orange and brown one; red and purple keep the blue. `SetGlow` sets the glow's colours.
+
+### Changed
+
+- Lives show as a row of small cycle icons, one a life, where the pane had the Oric's icon and a digit. Player 1's
+  run from the left and player 2's from the right.
+- The map's frame characters have gone: the arena's own wall is the map's edge.
+- The crash's flying debris doesn't mark the map (`RadarOff`).
+
+---
+
 ## [0.6.0] 22-12-2026 – The music hook
 
 ### Added

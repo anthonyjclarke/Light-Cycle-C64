@@ -1,6 +1,6 @@
 # Light Cycle C64 Remix
 
-![Release v0.6.0](docs/images/badges/release.svg)
+![Release v0.7.0](docs/images/badges/release.svg)
 ![Platform Commodore 64](docs/images/badges/platform.svg)
 ![Video PAL and NTSC](docs/images/badges/video.svg)
 ![Toolchain cc65](docs/images/badges/toolchain.svg)
@@ -40,8 +40,8 @@ then expand the game from there. Staying faithful to the Oric is no longer a rul
 
 Phases 0 and 1 are done and Phase 2 is part done. The game runs on the scrolling arena: the trails are built from
 4×4-pixel character blocks, the arena is 1024×512 pixels, and the view follows player 1 around it. The scores, lives
-and `TIME` sit in a fixed four-row pane under the arena, with a map in the middle of it that shows where both cycles
-are. It runs on PAL and NTSC from the one build.
+and `TIME` sit in a fixed four-row pane under the arena, with a radar in the middle of it that shows the whole arena:
+the walls, both trails and where both cycles are. It runs on PAL and NTSC from the one build.
 
 Underneath, the rules and the pace are still the Oric's. The bikes are a first drawing,
 and there are no menus or hi-score table yet. The music hook is in, playing a short placeholder tune, and
@@ -56,7 +56,8 @@ still to check.
 | 2     | The game on the block map           | Part done |
 | 3     | Bike sprites, explosion, camera     | Part done |
 | 4     | Music hook, placeholder tune        | Part done |
-| 5–9   | Arenas, menus, title, release       | Proposed  |
+| 5     | Status pane, radar, palettes        | Part done |
+| 6–9   | Arenas, menus, title, release       | Proposed  |
 
 Two things are holding up the rest of Phase 2, and both are mine to decide: how two players share a scrolling arena,
 and whether the Oric's timing goes. They're questions 8 and 11 in the [open questions](docs/UNRESOLVED.md). The

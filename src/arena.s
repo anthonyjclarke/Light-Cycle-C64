@@ -8,7 +8,7 @@
         .include "hw.inc"
         .include "zp.inc"
 
-        .import PlotXY
+        .import PlotXY, SetGlow
         .export Random, SeedRandom, DrawLine, LineStep, DrawBorder, DrawObstacles
         .export SetArenaColours, RandomStarts, ArenaWall
 
@@ -200,7 +200,9 @@ SetArenaColours:
         tay
         lda     WallColours,y
         sta     ArenaWall
-        rts
+        ldx     GlowDim,y
+        lda     GlowBright,y
+        jmp     SetGlow
 
 ; After the Oric's DrawObstacles ($0B0B): a V-shaped wedge at the middle of
 ; each wall, pointing inward, with random depth and width. The Oric's were
@@ -294,7 +296,11 @@ RandomStarts:
 
 ; The Oric's papers were red, blue, magenta and black. Multicolour text
 ; takes its wall colour from colours 0-7.
+; The round's palette: the walls, and the two colours of the glow behind
+; the grid. No wall has a glow of its own colour.
 WallColours:    .byte   COL_RED, COL_BLUE, COL_PURPLE, COL_GREEN
+GlowBright:     .byte   COL_LIGHTBLUE, COL_LIGHTRED, COL_LIGHTBLUE, COL_ORANGE
+GlowDim:        .byte   COL_BLUE, COL_RED, COL_BLUE, COL_BROWN
 
         .segment "BSS"
 

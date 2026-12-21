@@ -20,6 +20,7 @@
         .include "hw.inc"
         .include "zp.inc"
 
+        .import RadarClear
         .import ClearMap, ArenaOn, ArenaHide, ViewUpdate, ViewSnap
         .importzp zArenaOn
         .import DrawHud, HudRound, TickTime, AwardOpponent
@@ -76,6 +77,7 @@ RoundStart:
         jsr     ArenaHide
         jsr     RandomStarts
         jsr     ClearMap
+        jsr     RadarClear
         jsr     SetArenaColours
         jsr     DrawBorder
         jsr     DrawObstacles

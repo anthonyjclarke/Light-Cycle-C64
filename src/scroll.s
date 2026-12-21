@@ -31,7 +31,7 @@
 
         .import SetPlainIrq, ArenaWall, MapRowLo, MapRowHi, Random
         .import MusicPlay, MusicOn
-        .export InitScroll, ClearMap, ArenaOn, ArenaOff, ArenaHide, ViewUpdate, ViewSnap, ViewShake
+        .export InitScroll, ClearMap, ArenaOn, ArenaOff, ArenaHide, ViewUpdate, ViewSnap, ViewShake, SetGlow
         .exportzp zBlast, zBlastWho, zFlash, zShard
         .exportzp zShownCX, zShownCY, zFrontHi, zArenaOn
 
@@ -684,6 +684,19 @@ Commit: jsr     PlaceSprites
         sta     zReady
         rts
 
+; The glow's colours for the round: A = the bright one, X = the dim one.
+; Call it with the arena hidden, as RoundStart does.
+SetGlow:
+        sta     GlowShade + 2
+        stx     GlowShade + 1
+        ldx     #GLOW_LINES
+@line:  ldy     GlowKind,x
+        lda     GlowShade,y
+        sta     GlowColour,x
+        dex
+        bpl     @line
+        rts
+
 ; Show the view knocked off its place by up to A pixels each way (A = 0,
 ; 1, 3 or 7), for the crash. The view itself doesn't move: the next
 ; ViewShake or ViewUpdate starts from where it really is.
@@ -1100,9 +1113,13 @@ PlaceSprites:
         sta     zPendSprY + 2,x
         dex
         bpl     @dot
+        lda     zTick                   ; they flash, off for four frames in sixteen, so they
+        and     #$0C                    ; stand out from the trails drawn on the map
+        beq     :+
         lda     zPendSprOn
         ora     #$0C
         sta     zPendSprOn
+:
 
         lda     zShard                  ; the shards of a crash: four pieces flying out from the
         bne     :+                      ; crashed bike, zShard pixels from it so far
@@ -1294,13 +1311,20 @@ StudTile:       .byte   $AA, $BC, $BC, $BC, $BC, $BC, $BC, $00
 
 ; The backdrop glow's background colour, line by line: lines that thin out
 ; going down the screen, then black.
-GlowColour:     .byte   COL_LIGHTBLUE, COL_BLUE, COL_BLUE, COL_BLACK, COL_BLUE, COL_BLACK, COL_BLACK, COL_BLUE
-                .byte   COL_BLACK, COL_BLACK, COL_BLACK, COL_BLUE, COL_BLACK, COL_BLACK, COL_BLACK, COL_BLACK
-                .byte   COL_BLUE, COL_BLACK
-                .assert * - GlowColour = GLOW_LINES + 1, error, "GlowColour needs GLOW_LINES + 1 entries"
+; 0 black, 1 the palette's dim colour, 2 its bright one. SetGlow turns
+; these into GlowColour.
+GlowKind:       .byte   2, 1, 1, 0, 1, 0, 0, 1
+                .byte   0, 0, 0, 1, 0, 0, 0, 0
+                .byte   1, 0
+                .assert * - GlowKind = GLOW_LINES + 1, error, "GlowKind needs GLOW_LINES + 1 entries"
 
 ShardBit:       .byte   $10, $20, $40, $80
 ShardLeft:      .byte   0, 1, 0, 1
 ShardUp:        .byte   1, 1, 0, 0
 ShardFlat:      .byte   0, 1, 1, 0
 ShardImage:     .byte   %00011000, %00111100, %01111110, %11111111, %01111110, %00111100, %00011000
+
+        .segment "BSS"
+
+GlowColour:     .res GLOW_LINES + 1     ; the glow's background colour, line by line
+GlowShade:      .res 3                  ; black, the round's dim colour, its bright one

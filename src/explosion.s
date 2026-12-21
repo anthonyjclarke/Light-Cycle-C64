@@ -23,7 +23,7 @@
         .include "hw.inc"
         .include "zp.inc"
 
-        .import SoundMode
+        .import SoundMode, RadarOff
         .import Random, DrawLine, LineStep, PlotXY, UnplotPixel, WaitTicks, ViewShake
         .importzp zBlast, zBlastWho, zFlash, zShard
         .import ExplodeDX, ExplodeDY
@@ -36,6 +36,8 @@ TICK_FRAMES     = 2
         .segment "CODE"
 
 Explosion:
+        lda     #$80                    ; the flying debris stays off the pane's map
+        sta     RadarOff
         lda     zPlayer
         sta     zBlastWho
         lda     #COL_ORANGE             ; the blast's fire, in place of the bikes' dark grey

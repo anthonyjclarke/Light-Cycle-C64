@@ -23,7 +23,7 @@
         .include "zp.inc"
 
         .importzp zShownCX, zShownCY, zFrontHi
-        .export PlotXY, UnplotPixel, PixelSet
+        .export PlotXY, UnplotPixel, PixelSet, RadarClear, RadarOff
 
         .segment "ZEROPAGE"
 
@@ -55,7 +55,37 @@ SetBlock:
         bcs     @out
         sta     zBlk
         jsr     BlockAddr
-        ldy     zMC
+        lda     zBlk                    ; the pane's map: a block that's set lights its pixel, one
+        beq     @map                    ; pixel to four blocks each way. Nothing puts one out
+        bit     RadarOff                ; until the next round.
+        bmi     @map
+        lda     zBY
+        lsr     a
+        lsr     a
+        tax                             ; the pixel's row, 0-31
+        and     #$18
+        asl     a
+        asl     a
+        asl     a                       ; its character row * 64
+        sta     zScr
+        txa
+        and     #$07
+        ora     zScr
+        sta     zScr
+        lda     zBX
+        lsr     a
+        lsr     a
+        tax                             ; the pixel's column, 0-63
+        and     #$38                    ; its character column * 8
+        ora     zScr
+        tay
+        txa
+        and     #$07
+        tax
+        lda     RADAR_CHARS,y
+        ora     RadarBit,x
+        sta     RADAR_CHARS,y
+@map:   ldy     zMC
         lda     (zMap),y
         ldx     zQuad
         and     QuadClear,x
@@ -94,6 +124,16 @@ SetBlock:
 @done:  ldx     zBX
         ldy     zBY
 @out:   rts
+
+; Wipe the pane's map for a new round and let plots light it again.
+RadarClear:
+        lda     #0
+        sta     RadarOff
+        tax
+@wipe:  sta     RADAR_CHARS,x
+        inx
+        bne     @wipe
+        rts
 
 ; C = 1 if block (X, Y) isn't empty.
 PixelSet:
@@ -138,6 +178,7 @@ BlockAddr:
 
         .segment "RODATA"
 
+RadarBit:       .byte   $80, $40, $20, $10, $08, $04, $02, $01
 QuadClear:      .byte   $FC, $F3, $CF, $3F      ; clears block q
 StateBits:      .repeat 4, state                ; state in block q's place
                 .repeat 4, quad
@@ -158,3 +199,7 @@ ScrRowHi:       .repeat ARENA_ROWS, row         ; screen A; add zFrontHi for B
                 .endrepeat
 
         .export MapRowLo, MapRowHi
+
+        .segment "BSS"
+
+RadarOff:       .res 1                  ; bit 7 set: plots leave the pane's map alone (the crash's debris)

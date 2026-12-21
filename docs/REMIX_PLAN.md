@@ -290,7 +290,7 @@ extra areas for the map, the music and the overflow.
 | 2     | Game logic on the block map; new speed model            | Part done       |
 | 3     | Bike sprites, explosion, camera                         | Part done       |
 | 4     | Music hook and effect sharing, placeholder tune         | Part done       |
-| 5     | Status pane, radar, palettes                            | Proposed        |
+| 5     | Status pane, radar, palettes                            | Part done       |
 | 6     | Arenas, several computer cycles, pick-ups, derez        | Proposed        |
 | 7     | Menus, options, hi-score table and disk saving          | Proposed        |
 | 8     | Title picture, real music, PAL/NTSC pass                | Proposed        |
@@ -415,6 +415,17 @@ round's wall colour, at one pixel to four blocks. Player 1 is a yellow dot and p
 sprites 2 and 3, because a character cell on the text screen can only hold one colour and two dots can land in the
 same cell. The map shows positions and the arena's edges only; trails, wedges and bonus blocks aren't on it. It's the
 radar I'd pencilled in for Phase 5, brought forward because the game needed it as soon as I played it.
+
+From 0.7.0 the map is a proper radar. Its 8×4 characters are redefined as a small bitmap, as first proposed, and
+every block the game sets lights a pixel in it, so the walls, wedges, trails and bonus blocks all show. Nothing is
+ever put out until the next round, which is why the crash's flying debris is kept off it. The dots flash. The
+characters are still one colour each, so both trails are in the wall colour and only the dots tell the players apart.
+
+The same release did the rest of what Phase 5 could do without new rules. Lives are a row of icons. A round has a
+palette, which so far is its wall colour and the glow's two colours, picked so that no wall sits on a glow of its own
+colour. Three things from the proposal are left: a custom font, boost bars, and raster colour bars. Boost bars need a
+boost that runs out, which is a rule change for [open question 5](UNRESOLVED.md). Colour bars behind the pane aren't
+possible while its background has to stay black, though its text could be coloured row by row.
 
 The pane also stays on screen between rounds now. It used to blank with the arena while each new round was built.
 I took that for the flicker I'd seen when I first played this build, and it wasn't: the real cause was the cut at

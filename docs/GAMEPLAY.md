@@ -1,6 +1,6 @@
 # How to Play
 
-This is how *Light Cycle C64 Remix* plays at 0.6.0, part way through Phases 2, 3 and 4. The game underneath is still my Oric
+This is how *Light Cycle C64 Remix* plays at 0.7.0, part way through Phases 2 to 5. The game underneath is still my Oric
 one: the same rounds, lives, scoring and computer player. What's new is where it happens, a scrolling arena several
 screens across. I've played it once by hand in VICE, on the keyboard. The joysticks and the sound are still to check.
 
@@ -102,14 +102,20 @@ The four rows under the arena stay put while it scrolls.
 
 | Where  | Shows                                           |
 |:-------|:------------------------------------------------|
-| Left   | Player 1's name, score, cycle icon and lives    |
+| Left   | Player 1's name, score and lives                |
 | Next   | `TIME` for the round                            |
 | Middle | The map of the whole arena                      |
-| Right  | Player 2's name, score, lives and cycle icon    |
+| Right  | Player 2's name, score and lives                |
 
-The map is the arena at one pixel to four blocks, drawn in the round's wall colour, with a yellow dot for player 1
-and a cyan dot for player 2. Its edges are the arena's walls, so it tells you how far you are from them and where
-the other cycle is. It doesn't show trails, wedges or bonus blocks.
+The map is the arena at one pixel to four blocks, drawn in the round's wall colour. It shows the walls and their
+wedges, both trails as they're laid, and the bonus blocks as they land, so you can see where the arena is filling up.
+Player 1 is a flashing yellow dot and player 2 a flashing cyan one. Both trails are in the one colour, because a
+character on the text screen can only have one.
+
+Each life is a small cycle icon, five to start with. Player 1's run from the left and player 2's from the right.
+
+Each round picks one of four wall colours, and the glow behind the grid changes to go with it: blue lines for red or
+purple walls, red for blue walls, and orange and brown for green ones.
 
 ---
 
