@@ -2,6 +2,81 @@
 
 ---
 
+## [0.9.0] 22-12-2026 – The remix's own pace
+
+### Changed
+
+- The Oric's timing has gone. The pace used to come from costs measured on the Oric code, which topped out at about
+  44 pixels a second against the computer. A round now has a pace of its own: 100 pixels a second in the first round
+  of a game, then 115, 130, 145 and 160, where it stays.
+- A cycle moves 2 pixels at a time, not 1 (`MOVE_PIXELS` in `player.s`). The Oric's game loop can't run often enough
+  on a C64 to reach these speeds a pixel at a time.
+- A one-player game and a two-player game run at the same pace. On the Oric's timing two players were quicker.
+- Boost is 1.33 times the round's pace, and the other cycle slows a little whilst one boosts. It was about 1.5 times.
+- TIME and the bonus blocks count the game loop's frames, so both run faster as the pace goes up.
+- The view can move 6 pixels a frame.
+
+### Fixed
+
+- The speeds in the 0.8.1 and 0.8.3 entries below were four times too high. Speed 5 was about 30 pixels a second,
+  speed 3 about 36 and speed 1 about 44.
+
+---
+
+## [0.8.3] 22-12-2026 – Quicker again
+
+### Changed
+
+- The game runs at the Oric's speed 1, its fastest, where 0.8.1 had set it to 3. Against the computer a cycle covers
+  about 44 pixels a second on PAL (not the 180 I first wrote here): 23% more than at speed 3 and 46% more than the
+  speed 5 it started at.
+- The view can move 6 pixels a frame, up from 4, so it keeps up with a boosting cycle.
+
+---
+
+## [0.8.2] 22-12-2026 – The glow bars removed
+
+### Removed
+
+- The backdrop glow, the bars of colour behind the grid that came in with 0.5.0. They were fixed to the screen and
+  didn't scroll with the arena, so they read as a stripe across the picture. `IrqGlow`, `SetGlow` and the glow
+  colours in the round's palette have gone with them.
+
+### Changed
+
+- The arena is back to two interrupts a frame, `IrqFrame` and `IrqSplit`, which gives back about 5% of each frame.
+- A round's palette is its wall colour again.
+- The program has about 190 bytes free below `$4000`, up from 70.
+
+---
+
+## [0.8.1] 22-12-2026 – A quicker pace
+
+### Changed
+
+- The game runs at the Oric's speed 3, where it was fixed at 5. Against the computer a cycle covers about 19% more
+  ground, around 145 pixels a second on PAL where it was 122, so the arena scrolls past that much faster.
+- The view can move 4 pixels a frame, up from 3, so it keeps up with the quicker cycle and catches up sooner after a
+  turn.
+
+---
+
+## [0.8.0] 22-12-2026 – Designed arenas
+
+### Added
+
+- Four designed arenas beside the classic one: Pillars, Bars, Gates and Corners. Each is a list of solid rectangles
+  of wall in `src/arena.s`, drawn inside the border by the new `DrawArena`. They have no wedges.
+- A game plays its arenas in a set order, a new one each round: classic, Pillars, Bars, Gates, Corners, then classic
+  again. Every game and the demo start on the classic arena.
+
+### Changed
+
+- `RoundStart` calls `DrawArena` where it called `DrawObstacles`. The classic arena's wedges come out exactly as they
+  did: `DrawArena` sets the carry flag for it as `DrawBorder` used to leave it, because `Random` adds the carry in.
+
+---
+
 ## [0.7.0] 22-12-2026 – The radar, life icons and palettes
 
 ### Added

@@ -20,11 +20,11 @@
         .import IntroScreen
         .import DefineHudGlyphs, ResetScores, DecideWinner, FlashWinner, Delay
         .import InitScroll, ArenaOff
-        .import MusicInit, MusicStop, SoundMode
+        .import MusicInit, MusicStop, SoundMode, ArenaNo
         .export Start
 
 DEFAULT_VOLUME  = 10
-DEFAULT_SPEED   = 5
+DEFAULT_SPEED   = 1
 INTRO_SECONDS   = 8                     ; idle time on the picture
 SOUND_ROW       = 11                    ; the sound setting's row on the instructions
 TITLE_SECONDS   = 10                    ; idle time on the instructions before the demo
@@ -88,6 +88,8 @@ Attract:
 PlayGame:
         jsr     GameSound
         jsr     ResetScores
+        lda     #$FF                    ; the first round is in the classic arena
+        sta     ArenaNo
         jsr     SetupFrameCost
 @round: jsr     RoundStart
 @tick:  jsr     RunTick
@@ -134,6 +136,8 @@ Demo:
         lda     #DEMO_ROUNDS
         sta     DemoLeft
         jsr     ResetScores
+        lda     #$FF                    ; the first round is in the classic arena
+        sta     ArenaNo
         jsr     SetupFrameCost
 @round: jsr     RoundStart
 @tick:  jsr     RunTick

@@ -13,9 +13,13 @@ What I haven't settled yet about the remix. When one is answered it moves to Res
 | 8  | How do two players share a scrolling arena?                | Now            |
 | 9  | Who writes the music, and in what tracker?                 | Phase 4        |
 | 10 | Resolved 0.6.0: a setting for music, effects or both       | –              |
-| 11 | Does the Oric timing budget go?                            | Now            |
+| 11 | Resolved 0.9.0: the Oric timing went, pace rises by round  | –              |
 | 12 | Do the program, disk and repo take the Remix name?         | Before release |
-| 13 | Resolved 0.5.0: studded walls and a backdrop glow          | –              |
+| 13 | Resolved 0.5.0: studded walls (the glow went in 0.8.2)     | –              |
+
+**5.** Part answered on 22-12-2026: designed arenas of walls and pillars are added, played in a set order, all full
+size ([remix plan](REMIX_PLAN.md#the-arenas-as-built)). Several computer cycles, pick-ups, derez and boost energy are
+still to decide.
 
 **8.** One-screen arenas for two players, split screen, or a shared view. The plan proposes one-screen arenas first.
 
@@ -25,10 +29,9 @@ From 0.6.0 a placeholder plays: a small player and a four-bar tune, both there o
 
 **8** is now holding up two-player games: in 0.3.0 the view only follows player 1.
 
-**11** is holding up the pace: with the Oric budget a cycle takes over 40 seconds to cross the arena in the demo.
-
-**11.** The budget reproduces the Oric's speeds, including a one-player game being slower than a two-player one. A
-plain speed per frame is simpler and fairer, but the game would no longer run at the Oric's pace.
+**11.** Resolved in 0.9.0. The Oric's speeds were too slow for a scrolling arena even at its fastest setting, so the
+pace is now the remix's own: 100 pixels a second in the first round, rising to 160 by the fifth. The numbers are a
+first go and want tuning by play.
 
 **12.** The program is still `lightcycle-c64.prg`, and the folder and README title are Light Cycle C64.
 

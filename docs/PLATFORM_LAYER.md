@@ -58,8 +58,8 @@ screen fixed underneath as the status pane. The [remix plan](REMIX_PLAN.md) expl
 | `ViewUpdate` | Once a tick: moves the view, redraws if needed, places sprites   |
 | `ViewSnap`   | Y = player: puts the view on that cycle at once                  |
 | `ViewShake`  | A = 0, 1, 3 or 7: shows the view knocked that far off its place  |
-| `SetGlow`    | A = bright, X = dim: the glow's two colours for the round        |
 | `RadarClear` | Wipes the pane's map and lets plots light it again               |
+| `DrawArena`  | Moves `ArenaNo` on and draws that arena inside the border        |
 
 `RunTick` calls `ViewUpdate` at the end of every tick. The main program only ever writes pending values; the frame
 interrupt takes the whole set when `zReady` is set, so the scroll position, the screen and the sprites always change
@@ -144,8 +144,8 @@ placeholders; the three routines are the hook the real player will sit behind.
 | `MusicStop` | Stops it and runs `InitSound`, keeping the volume                 |
 
 Both frame interrupts call `MusicPlay` while `MusicOn` is set: the plain one in `timing.s` and the arena's `IrqFrame`
-in `scroll.s`, as its last step. The arena has three interrupts a frame, `IrqFrame`, `IrqGlow` for the backdrop and
-`IrqSplit` for the pane, and only `IrqFrame` plays music.
+in `scroll.s`, as its last step. The arena has two interrupts a frame, `IrqFrame` and `IrqSplit` for the pane, and
+only `IrqFrame` plays music.
 
 `SoundMode` says what a game plays: `SOUND_EFFECTS`, `SOUND_BOTH` or `SOUND_MUSIC` (`hw.inc`). While it has music in
 it, `EnginesOn`, `EnginesOff`, `EngineTone` and `StartSweep` leave the SID alone, and with `SOUND_MUSIC` so does

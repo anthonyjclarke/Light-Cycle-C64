@@ -2,7 +2,7 @@
 ;
 ; The Oric moved a cycle a pixel at a time and drew a three-pixel arrowhead
 ; in front of it. Here a cycle is on a block and moves toward the next one
-; a pixel at a time (zProgP1 / zProgP2; scroll.s places its sprite from
+; MOVE_PIXELS at a time (zProgP1 / zProgP2; scroll.s places its sprite from
 ; that). Every four pixels it arrives:
 ;
 ; - the direction asked for since the last block is taken, unless it's
@@ -24,6 +24,7 @@
         .export MovePlayer
 
 BLOCK_PIXELS    = 4
+MOVE_PIXELS     = 2                     ; a move: the Oric's was 1 pixel, too slow on a scrolling arena
 
         .segment "CODE"
 
@@ -64,8 +65,10 @@ MovePlayer:
         and     zSlowP1,x               ; normal speed: move on even frames only
         beq     @move
         rts
-@move:  inc     zProgP1,x
-        lda     zProgP1,x
+@move:  lda     zProgP1,x
+        clc
+        adc     #MOVE_PIXELS
+        sta     zProgP1,x
         cmp     #BLOCK_PIXELS
         bcs     @arrive
         rts

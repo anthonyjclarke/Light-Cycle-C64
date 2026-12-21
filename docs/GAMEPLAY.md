@@ -1,6 +1,6 @@
 # How to Play
 
-This is how *Light Cycle C64 Remix* plays at 0.7.0, part way through Phases 2 to 5. The game underneath is still my Oric
+This is how *Light Cycle C64 Remix* plays at 0.9.0, part way through Phases 2 to 6. The game underneath is still my Oric
 one: the same rounds, lives, scoring and computer player. What's new is where it happens, a scrolling arena several
 screens across. I've played it once by hand in VICE, on the keyboard. The joysticks and the sound are still to check.
 
@@ -34,7 +34,7 @@ and effects.
 The SID has three voices, so the engine drones only play with effects only. The demo is always silent.
 
 Any of the start keys works on the picture, the instructions or during the demo. There are no menus yet, so the
-volume is fixed at 10 and the speed at 5, and there's no hi-score table.
+volume is fixed at 10 and there's no hi-score table.
 
 ---
 
@@ -69,6 +69,22 @@ A wall runs round the outside, and in the middle of each side a V-shaped wedge o
 walls take a different colour each round: red, blue, purple or green. Player 1 starts near the left wall heading
 right and player 2 near the right wall heading left, each at a random height.
 
+That's the classic arena, and every game starts there. Each round after it moves on to the next of four designed
+arenas, then back to the classic one.
+
+| Round | Arena   | What's in it                                       |
+|:------|:--------|:---------------------------------------------------|
+| 1     | Classic | Four wedges of random size                         |
+| 2     | Pillars | Fifteen square pillars                             |
+| 3     | Bars    | Two broken bars across, with a block between them  |
+| 4     | Gates   | Two walls with a gate in each, and a bar between   |
+| 5     | Corners | Four corner pieces round the middle                |
+
+The designed arenas have no wedges, and their walls are the same every time. The radar shows the layout from the
+start of the round.
+
+![The Pillars arena, with the pillars showing on the radar](images/arena-pillars.png)
+
 The grey dots are a grid to judge speed and distance by. They aren't obstacles.
 
 ---
@@ -90,9 +106,19 @@ into something, never because the bike's picture overlaps a trail beside it.
 
 ![The eight bike images: both players, four headings each](images/bike-designs.png)
 
-The pace still comes from the Oric's timing, and a cycle now takes four of the Oric's frames to cover a block. That
-works out at about 6 blocks a second in the demo and around 10 in a two-player game, 15 when boosting, so crossing the
-arena takes a while. Replacing that is open question 11 in [Open Questions](UNRESOLVED.md).
+From 0.9.0 the pace is the remix's own and goes up as a game goes on. Each crash ends a round, and the next round is
+quicker until the fifth, where it stays.
+
+| Round       | Pixels a second | Across the arena |
+|:------------|:----------------|:-----------------|
+| 1           | 100             | 10 seconds       |
+| 2           | 115             | 9 seconds        |
+| 3           | 130             | 8 seconds        |
+| 4           | 145             | 7 seconds        |
+| 5 and later | 160             | 6 seconds        |
+
+Boost is a third quicker again, and the other cycle slows a little whilst one boosts. One-player and two-player
+games run at the same pace.
 
 ---
 
@@ -113,9 +139,6 @@ Player 1 is a flashing yellow dot and player 2 a flashing cyan one. Both trails 
 character on the text screen can only have one.
 
 Each life is a small cycle icon, five to start with. Player 1's run from the left and player 2's from the right.
-
-Each round picks one of four wall colours, and the glow behind the grid changes to go with it: blue lines for red or
-purple walls, red for blue walls, and orange and brown for green ones.
 
 ---
 

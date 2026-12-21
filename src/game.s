@@ -3,16 +3,16 @@
 ; Oric RoundStart ($1755), GameLoop ($177A), EngineSound ($0974) and the
 ; crash path (Crash, $0ED9), re-hosted on a fixed 50/60 Hz tick.
 ;
-; Timing. The Oric ran GameLoop flat out, padded by FrameDelay, so its frame
-; rate depended on the speed setting and on how much each frame did.
-; LightCycle's tools/oric_timing.py timed the Oric code itself on a cycle-counting 6502:
-; a frame costs FRAME_BASE(speed) microseconds with two humans, plus
-; AI_COST per computer player and BOOST_COST per boosting cycle. Each C64
-; tick adds the tick's length to zBudget and runs Oric frames until the
-; budget is spent, so movement, bonus blocks and every frame counter run
-; at the Oric's rate, including its quirks: a one-player game is slower
-; than a two-player one, and boost is ~1.5x, not 2x, because a boosting
-; frame takes longer.
+; Timing. The Oric ran GameLoop flat out, padded by FrameDelay, and until
+; 0.9.0 the remix reproduced its frame rate from costs measured on the Oric
+; code. Now the pace is the remix's own. A frame of the Oric's game loop
+; has a cost in microseconds, each C64 tick adds the tick's length to
+; zBudget, and frames run until the budget is spent. A cycle moves 2
+; pixels every second frame, or every frame when it boosts, so a cost of C
+; gives tick / C pixels a tick. The cost comes from the round's level, which
+; goes up a round at a time to a top speed. A boosting cycle adds half the
+; cost again to the frame, as the Oric's longer boosting frame did: boost
+; is 1.33x, and it slows the other cycle a little.
 ;
 ; Players. zAI picks who the computer drives: bit 0 = P1, bit 1 = P2. The
 ; Oric's one-player game is zAI = 2; demo mode is zAI = 3.
@@ -24,18 +24,19 @@
         .import ClearMap, ArenaOn, ArenaHide, ViewUpdate, ViewSnap
         .importzp zArenaOn
         .import DrawHud, HudRound, TickTime, AwardOpponent
-        .import DrawBorder, SetArenaColours, DrawObstacles, RandomStarts
+        .import DrawBorder, SetArenaColours, DrawArena, RandomStarts
         .import MovePlayer, BonusBlocks, Explosion
         .import WaitTick, WaitTicks
         .import EnginesOn, EngineTone, ExplosionSfx, StartSweep
         .export SetupFrameCost, RoundStart, RunTick, Crash
 
-; Measured on the Oric (LightCycle's docs/porting.md): two-player frame at speed 1 and
-; the cost of each further speed step, one computer player, one boost.
-FRAME_SPEED1    = 7213
-FRAME_PER_SPEED = 1287
-AI_COST         = 3958
-BOOST_COST      = 3550
+; The pace for each level, in pixels a second on PAL (NTSC comes out the
+; same): the first round, then quicker by PACE_STEP a round up to the last.
+PACE_FIRST      = 100
+PACE_STEP       = 15
+LEVELS          = 5
+; A frame's cost for a pace: a frame is a pixel and PAL has 50 ticks a second.
+.define COST(pace) (19950 * 50 / (pace))
 ; One C64 frame in microseconds: 19656 cycles at 985248 Hz (PAL),
 ; 17095 at 1022727 Hz (NTSC).
 TICK_PAL        = 19950
@@ -45,28 +46,10 @@ MAX_FRAMES      = 6                     ; per tick: guards against a runaway bud
 
         .segment "CODE"
 
-; zFrameBase = frame cost for zSpeed and the number of computer players.
+; A new game starts at the first level.
 SetupFrameCost:
-        ldx     zSpeed
-        lda     FrameCostLo - 1,x
-        sta     zFrameBase
-        lda     FrameCostHi - 1,x
-        sta     zFrameBase + 1
-        lda     zAI
-        ldx     #2
-@ai:    lsr     a
-        bcc     :+
-        pha
-        lda     zFrameBase
-        clc
-        adc     #<AI_COST
-        sta     zFrameBase
-        lda     zFrameBase + 1
-        adc     #>AI_COST
-        sta     zFrameBase + 1
-        pla
-:       dex
-        bne     @ai
+        lda     #0
+        sta     Level
         rts
 
 ; Oric RoundStart: a fresh arena and the engines' rising sweep. The arena
@@ -80,13 +63,26 @@ RoundStart:
         jsr     RadarClear
         jsr     SetArenaColours
         jsr     DrawBorder
-        jsr     DrawObstacles
+        jsr     DrawArena
         lda     zArenaOn
         bne     :+
         jsr     DrawHud
 :       jsr     HudRound
         jsr     ArenaOn
-        lda     #$00
+        ldx     Level                   ; the round's pace, and the next round's level
+        lda     CostLo,x
+        sta     zFrameBase
+        lda     CostHi,x
+        sta     zFrameBase + 1
+        lsr     a
+        sta     BoostCost + 1           ; a boosting cycle adds half the cost again
+        lda     zFrameBase
+        ror     a
+        sta     BoostCost
+        cpx     #LEVELS - 1
+        bcs     :+
+        inc     Level
+:       lda     #$00
         sta     zCrashed
         sta     zBudget
         sta     zBudget + 1
@@ -135,10 +131,10 @@ RunTick:
         bne     :+
         lda     zFrameCost
         clc
-        adc     #<BOOST_COST
+        adc     BoostCost
         sta     zFrameCost
         lda     zFrameCost + 1
-        adc     #>BOOST_COST
+        adc     BoostCost + 1
         sta     zFrameCost + 1
 :       dex
         bpl     @boost
@@ -258,19 +254,20 @@ Crash:
 
         .segment "RODATA"
 
-FrameCostLo:
-        .repeat 9, s
-        .byte   <(FRAME_SPEED1 + s * FRAME_PER_SPEED)
+CostLo: .repeat LEVELS, level
+        .byte   <COST(PACE_FIRST + level * PACE_STEP)
         .endrepeat
-FrameCostHi:
-        .repeat 9, s
-        .byte   >(FRAME_SPEED1 + s * FRAME_PER_SPEED)
+CostHi: .repeat LEVELS, level
+        .byte   >COST(PACE_FIRST + level * PACE_STEP)
         .endrepeat
 TickLo:         .byte   <TICK_NTSC, <TICK_PAL       ; indexed by zIsPAL
 TickHi:         .byte   >TICK_NTSC, >TICK_PAL
 
-        .ifdef CHECK_LATE
         .segment "BSS"
+Level:          .res 1                  ; 0 to LEVELS - 1: the pace of the next round
+BoostCost:      .res 2
+
+        .ifdef CHECK_LATE
 LateTick:       .res 1
 LateCount:      .res 1
         .endif

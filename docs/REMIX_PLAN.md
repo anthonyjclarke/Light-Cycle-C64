@@ -33,6 +33,8 @@ start changing things.
 | Cycles         | Multicolour hardware sprites, similar to the C16's | 21-12-2026 |
 | Sound          | The game can play a soundtrack                     | 21-12-2026 |
 | Voices         | A setting: music and effects, music, or effects    | 22-12-2026 |
+| Arenas         | Designed walls and pillars, in a set order         | 22-12-2026 |
+| Arena size     | Full size only for now                             | 22-12-2026 |
 | Playing area   | Option C: scrolling character arena, tested first  | 21-12-2026 |
 | Starting point | The frozen C64 version, copied                     | 21-12-2026 |
 | Toolchain      | cc65 and VICE, as before                           | 21-12-2026 |
@@ -47,9 +49,10 @@ The arena is a 240×200 hires bitmap and the trails are single pixels in it. The
 computer player both read that bitmap, so the picture on screen is also the game's only record of where the walls and
 trails are.
 
-The speed comes from a time budget measured on the Oric (`RunTick`), which reproduces the Oric's quirks: a one-player
-game runs slower than a two-player one, and boost is about 1.5 times normal speed. At the Oric's speeds a cycle covers
-roughly 40 to 90 pixels a second, which is one or two pixels per C64 frame.
+Until 0.9.0 the speed came from a time budget measured on the Oric (`RunTick`), which reproduced the Oric's quirks: a
+one-player game ran slower than a two-player one, and boost was about 1.5 times normal speed. From 0.9.0 the budget
+is still how `RunTick` works, but the costs are the remix's own: a round's pace is 100 to 160 pixels a second,
+which is two or three pixels per C64 frame.
 
 The SID's three voices are all spoken for: one engine drone each and noise for the explosion. A soundtrack has to share
 them.
@@ -253,8 +256,41 @@ it could go, each one independent of the others.
 With four block states, every computer cycle shares one trail colour, as the enemies did in the arcade games. That
 also means derez can only wipe the computer's trails all together, or not at all.
 
+### The Arenas As Built
+
+From 0.8.0 the game has five arenas, which I decided on 22-12-2026: designed layouts of walls and pillars with no
+wedges, played in a set order, all at the full 256×128 blocks.
+
+| # | Arena   | What's in it                                        |
+|:--|:--------|:----------------------------------------------------|
+| 0 | Classic | The Oric's four random wedges                       |
+| 1 | Pillars | Fifteen square pillars, five across and three down  |
+| 2 | Bars    | Two broken bars across, with a block between them   |
+| 3 | Gates   | Two walls down the arena, each with a gate; a bar   |
+| 4 | Corners | Four corner pieces round the middle                 |
+
+![The Pillars arena in the demo's second round, with the pillars on the radar](images/arena-pillars.png)
+
+A designed arena is a list of rectangles, four bytes each, so adding one costs a few bytes and no code. Walls are
+four blocks thick and sit on even blocks so the studs come out whole, and nothing is nearer than 48 blocks to a side
+wall, because the cycles start 24 blocks in at any height. The assembler checks all three.
+
+Each round moves to the next arena and every game starts on the classic one. The demo runs four rounds, so it shows
+the first four. Smaller arenas, including one-screen ones for two players, are left for later, so open question 8
+still stands. Several computer cycles, pick-ups and derez aren't started.
+
+The program is nearly full: about 70 bytes were left below `$4000` at 0.8.0, and about 190 once the glow came out in
+0.8.2. The next thing of any size needs room made first,
+most likely by moving the music or the tables out to the RAM at `$A000`.
+
 The Oric timing budget would go. Cycle speed becomes a number of sixteenths of a pixel per frame, corrected for PAL and
 NTSC, so a one-player game is no longer slower than a two-player one and boost can be whatever plays best.
+
+What 0.9.0 built is simpler than that. The budget in `RunTick` stayed and only its costs changed: a game-loop frame
+costs the same whoever is playing, the cost comes from the round's level, and a cycle moves 2 pixels at a time. The
+first round is 100 pixels a second and each round after is 15 quicker, up to 160. I measured how often the Oric's
+game loop can run on a C64 before ticks start to overrun, and about 150 times a second is the limit, which is why
+the extra speed comes from the bigger step and not from running the loop more often.
 
 ---
 
@@ -291,7 +327,7 @@ extra areas for the map, the music and the overflow.
 | 3     | Bike sprites, explosion, camera                         | Part done       |
 | 4     | Music hook and effect sharing, placeholder tune         | Part done       |
 | 5     | Status pane, radar, palettes                            | Part done       |
-| 6     | Arenas, several computer cycles, pick-ups, derez        | Proposed        |
+| 6     | Arenas, several computer cycles, pick-ups, derez        | Part done       |
 | 7     | Menus, options, hi-score table and disk saving          | Proposed        |
 | 8     | Title picture, real music, PAL/NTSC pass                | Proposed        |
 | 9     | Release: `.prg`, `.d64`, handbook                       | Proposed        |
@@ -421,9 +457,9 @@ every block the game sets lights a pixel in it, so the walls, wedges, trails and
 ever put out until the next round, which is why the crash's flying debris is kept off it. The dots flash. The
 characters are still one colour each, so both trails are in the wall colour and only the dots tell the players apart.
 
-The same release did the rest of what Phase 5 could do without new rules. Lives are a row of icons. A round has a
-palette, which so far is its wall colour and the glow's two colours, picked so that no wall sits on a glow of its own
-colour. Three things from the proposal are left: a custom font, boost bars, and raster colour bars. Boost bars need a
+The same release did the rest of what Phase 5 could do without new rules. Lives are a row of icons. A round had a
+palette of its wall colour and the glow's two colours until the glow came out in 0.8.2, so it's the wall colour
+alone again. Three things from the proposal are left: a custom font, boost bars, and raster colour bars. Boost bars need a
 boost that runs out, which is a rule change for [open question 5](UNRESOLVED.md). Colour bars behind the pane aren't
 possible while its background has to stay black, though its text could be coloured row by row.
 
@@ -436,7 +472,7 @@ line 207, fixed in 0.3.2 and described under Phase 1 above.
 - **The speed model.** The plan put a new one in this phase, but that's open question 11, so the Oric time budget is
   still in charge. A cycle covers a block every four Oric frames it moves in, which makes it about 6 blocks a second
   in the demo and around 10 in a two-player game, 15 when boosting. On a 256-block arena that's slow: over 40 seconds
-  to cross it in the demo.
+  to cross it in the demo. Done in 0.9.0: the Oric's timing went and a round has its own pace.
 - **Two players.** The view only follows player 1, so player 2 can't see where they are in a two-player game. That
   waits on open question 8.
 - **The computer player's judgement.** It still only looks three blocks ahead and turns when it's blocked. In an arena
@@ -546,7 +582,7 @@ take the same pattern.
 
 ### What Was Built
 
-From 0.5.0 the game has the studs and the glow.
+From 0.5.0 the game has the studs, and until 0.8.2 it had the glow as well.
 
 ![The game with studded walls, a solid wedge and the glow behind the grid](images/studs-and-glow.png)
 
@@ -554,6 +590,10 @@ Three things came out differently from the mock-up. The mock-up's darker blue is
 light blue and blue lines on black. The grid stayed as dots, because crosses on every character were far too busy at
 full size. And the glow switches off for the first second of a crash, since the shard sprites take the processor
 time its colour changes need.
+
+I took the glow out in 0.8.2 after playing with it. It was fixed to the screen at one height and didn't scroll with
+the arena, so it read as a stripe across the picture and had nothing to do with the game. It also took a third
+interrupt and about 5% of every frame. The studs, the deeper wall and the solid wedges stay.
 
 The outer wall went from 1 block deep to 3 and the wedges were filled in, which is what gives the studs room. The
 wedges keep the Oric's random width and depth and weren't changed to 45°.

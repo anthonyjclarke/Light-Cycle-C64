@@ -31,7 +31,7 @@
 
         .import SetPlainIrq, ArenaWall, MapRowLo, MapRowHi, Random
         .import MusicPlay, MusicOn
-        .export InitScroll, ClearMap, ArenaOn, ArenaOff, ArenaHide, ViewUpdate, ViewSnap, ViewShake, SetGlow
+        .export InitScroll, ClearMap, ArenaOn, ArenaOff, ArenaHide, ViewUpdate, ViewSnap, ViewShake
         .exportzp zBlast, zBlastWho, zFlash, zShard
         .exportzp zShownCX, zShownCY, zFrontHi, zArenaOn
 
@@ -39,7 +39,7 @@ VIEW_W          = 304                   ; visible arena pixels
 VIEW_H          = 153
 CAM_MAX_X       = MAP_W * 8 - VIEW_W    ; 720
 CAM_MAX_Y       = MAP_H * 8 - VIEW_H    ; 359
-CAM_STEP        = 3                     ; most the view moves in a frame
+CAM_STEP        = 6                     ; most the view moves in a frame
 LEAD            = 48                    ; pixels the view leads the cycle by
 
 D018_A          = ((SCREEN_A - $4000) / $400) << 4 | ((ARENA_CHARS - $4000) / $400)
@@ -48,8 +48,6 @@ D018_PANE       = ((TEXT_SCREEN - $4000) / $400) << 4 | ((CHARSET - $4000) / $40
 
 LINE_FRAME      = 252                   ; frame IRQ: below the bottom border's start
 LINE_SPLIT      = 204                   ; split IRQ fires here and waits for 207
-GLOW_LINE       = 98                    ; the backdrop glow's first line
-GLOW_LINES      = 17
 LINE_CUT        = 207                   ; last arena line
 LINE_PANE       = 216                   ; the pane's first line
 
@@ -532,11 +530,11 @@ IrqFrame:
         lda     zLiveD018
         sta     VIC_MEMSETUP
         inc     zTick
-        lda     #GLOW_LINE - 2
+        lda     #LINE_SPLIT
         sta     VIC_RASTER
-        lda     #<IrqGlow
+        lda     #<IrqSplit
         sta     VEC_IRQ
-        lda     #>IrqGlow
+        lda     #>IrqSplit
         sta     VEC_IRQ + 1
         lda     MusicOn                 ; the music, last: nothing after it is timed, and the next
         beq     :+                      ; interrupt is most of a frame away. X and Y are only
@@ -550,45 +548,6 @@ IrqFrame:
         pla
         tax
 :       pla
-        rti
-
-; The backdrop glow: the background colour changed line by line for
-; GLOW_LINES lines. Each change waits for its line and so lands in the
-; first 12 cycles, before the arena starts. Left out during a flash and
-; while a crash's shards are flying.
-IrqGlow:
-        pha
-        txa
-        pha
-        tya
-        pha
-        lda     #$01
-        sta     VIC_IRQ_FLAG
-        lda     zFlash
-        ora     zFlashLive
-        ora     zShard                  ; the shards' sprites take the cycles the changes need
-        bne     @done
-        ldx     #GLOW_LINE - 1
-        ldy     GlowColour
-@wait:  cpx     VIC_RASTER              ; until the raster is past line X
-        bcs     @wait
-        sty     VIC_BG0
-        inx
-        cpx     #GLOW_LINE + GLOW_LINES
-        beq     @done
-        ldy     GlowColour - (GLOW_LINE - 1),x
-        jmp     @wait
-@done:  lda     #LINE_SPLIT
-        sta     VIC_RASTER
-        lda     #<IrqSplit
-        sta     VEC_IRQ
-        lda     #>IrqSplit
-        sta     VEC_IRQ + 1
-        pla
-        tay
-        pla
-        tax
-        pla
         rti
 
 ; Line 204: wait for line 207, cut to black in its right border, walk the
@@ -682,19 +641,6 @@ ViewUpdate:
 Commit: jsr     PlaceSprites
         lda     #1
         sta     zReady
-        rts
-
-; The glow's colours for the round: A = the bright one, X = the dim one.
-; Call it with the arena hidden, as RoundStart does.
-SetGlow:
-        sta     GlowShade + 2
-        stx     GlowShade + 1
-        ldx     #GLOW_LINES
-@line:  ldy     GlowKind,x
-        lda     GlowShade,y
-        sta     GlowColour,x
-        dex
-        bpl     @line
         rts
 
 ; Show the view knocked off its place by up to A pixels each way (A = 0,
@@ -1309,22 +1255,10 @@ SpriteShape:    .byte   (SPRITE_SHAPES - $4000) / 64 + BIKE_SHAPE, (SPRITE_SHAPE
 ; highlight, 11 the wall colour, 00 shadow.
 StudTile:       .byte   $AA, $BC, $BC, $BC, $BC, $BC, $BC, $00
 
-; The backdrop glow's background colour, line by line: lines that thin out
-; going down the screen, then black.
-; 0 black, 1 the palette's dim colour, 2 its bright one. SetGlow turns
-; these into GlowColour.
-GlowKind:       .byte   2, 1, 1, 0, 1, 0, 0, 1
-                .byte   0, 0, 0, 1, 0, 0, 0, 0
-                .byte   1, 0
-                .assert * - GlowKind = GLOW_LINES + 1, error, "GlowKind needs GLOW_LINES + 1 entries"
-
 ShardBit:       .byte   $10, $20, $40, $80
 ShardLeft:      .byte   0, 1, 0, 1
 ShardUp:        .byte   1, 1, 0, 0
 ShardFlat:      .byte   0, 1, 1, 0
 ShardImage:     .byte   %00011000, %00111100, %01111110, %11111111, %01111110, %00111100, %00011000
 
-        .segment "BSS"
-
-GlowColour:     .res GLOW_LINES + 1     ; the glow's background colour, line by line
-GlowShade:      .res 3                  ; black, the round's dim colour, its bright one
+        

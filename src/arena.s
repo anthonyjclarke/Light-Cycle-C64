@@ -8,8 +8,8 @@
         .include "hw.inc"
         .include "zp.inc"
 
-        .import PlotXY, SetGlow
-        .export Random, SeedRandom, DrawLine, LineStep, DrawBorder, DrawObstacles
+        .import PlotXY
+        .export Random, SeedRandom, DrawLine, LineStep, DrawBorder, DrawArena, ArenaNo
         .export SetArenaColours, RandomStarts, ArenaWall
 
 MID_X           = $80                   ; where the top and bottom wedges point
@@ -200,9 +200,57 @@ SetArenaColours:
         tay
         lda     WallColours,y
         sta     ArenaWall
-        ldx     GlowDim,y
-        lda     GlowBright,y
-        jmp     SetGlow
+        rts
+
+; The round's arena, inside the border. Each round moves on to the next
+; one and after the last it's the first again. Arena 0 is the classic one,
+; the Oric's four random wedges. The rest are designed: a list of solid
+; rectangles of wall, four bytes each (left, top, right, bottom, in blocks),
+; ending with $FF. Set ArenaNo to $FF before a game's first round.
+DrawArena:
+        ldx     ArenaNo
+        inx
+        cpx     #ARENAS
+        bcc     :+
+        ldx     #0
+:       stx     ArenaNo
+        txa
+        bne     :+
+        sec                             ; as DrawBorder leaves it: Random adds the carry in, and
+        jmp     DrawObstacles           ; the classic arena's wedges should come out as they did
+:       lda     LayoutLo - 1,x
+        sta     zPtr
+        lda     LayoutHi - 1,x
+        sta     zPtr + 1
+        lda     #BLOCK_WALL
+        sta     zPlotState
+@rect:  ldy     #3
+@take:  lda     (zPtr),y
+        sta     zObA,y                  ; zObA-zObD: left, top, right, bottom
+        dey
+        bpl     @take
+        ldx     zObA
+        inx
+        beq     @done                   ; left = $FF: the list's end
+        ldy     zObB
+@row:   ldx     zObA
+@col:   jsr     PlotXY                  ; keeps X and Y
+        cpx     zObC
+        beq     @eol
+        inx
+        bne     @col
+@eol:   cpy     zObD
+        beq     @next
+        iny
+        bne     @row
+@next:  lda     zPtr
+        clc
+        adc     #4
+        sta     zPtr
+        bcc     @rect
+        inc     zPtr + 1
+        bne     @rect
+@done:  rts
 
 ; After the Oric's DrawObstacles ($0B0B): a V-shaped wedge at the middle of
 ; each wall, pointing inward, with random depth and width. The Oric's were
@@ -296,12 +344,61 @@ RandomStarts:
 
 ; The Oric's papers were red, blue, magenta and black. Multicolour text
 ; takes its wall colour from colours 0-7.
-; The round's palette: the walls, and the two colours of the glow behind
-; the grid. No wall has a glow of its own colour.
+; The designed arenas. A wall is four blocks thick and everything sits on
+; even blocks, so the studs come out whole. Nothing is nearer than 48 blocks
+; to a side wall: the cycles start 24 blocks in, at any height.
+.macro  wall    left, top, right, bottom
+        .assert (left) .mod 2 = 0 .and (top) .mod 2 = 0, error, "a wall starts on an even block"
+        .assert (right) .mod 2 = 1 .and (bottom) .mod 2 = 1, error, "a wall ends on an odd block"
+        .assert (left) >= 48 .and (right) <= 207, error, "a wall is too near where the cycles start"
+        .byte   left, top, right, bottom
+.endmacro
+
+; 1: fifteen square pillars, five across and three down.
+Pillars:
+        .repeat 3, row
+        .repeat 5, column
+        wall    60 + column * 32, 28 + row * 32, 67 + column * 32, 35 + row * 32
+        .endrepeat
+        .endrepeat
+        .byte   $FF
+
+; 2: two broken bars across the arena with a block between them.
+Bars:   wall    56, 40, 119, 43
+        wall    136, 40, 199, 43
+        wall    56, 84, 119, 87
+        wall    136, 84, 199, 87
+        wall    120, 58, 135, 69
+        .byte   $FF
+
+; 3: two walls down the arena, each with a gate in the middle, and a bar
+; between them.
+Gates:  wall    84, 16, 87, 51
+        wall    84, 76, 87, 111
+        wall    168, 16, 171, 51
+        wall    168, 76, 171, 111
+        wall    104, 62, 151, 65
+        .byte   $FF
+
+; 4: four corner pieces round the middle.
+Corners:
+        wall    72, 28, 111, 31
+        wall    72, 32, 75, 51
+        wall    144, 28, 183, 31
+        wall    180, 32, 183, 51
+        wall    72, 96, 111, 99
+        wall    72, 76, 75, 95
+        wall    144, 96, 183, 99
+        wall    180, 76, 183, 95
+        .byte   $FF
+
+ARENAS          = 5                     ; with the classic one
+LayoutLo:       .byte   <Pillars, <Bars, <Gates, <Corners
+LayoutHi:       .byte   >Pillars, >Bars, >Gates, >Corners
+
 WallColours:    .byte   COL_RED, COL_BLUE, COL_PURPLE, COL_GREEN
-GlowBright:     .byte   COL_LIGHTBLUE, COL_LIGHTRED, COL_LIGHTBLUE, COL_ORANGE
-GlowDim:        .byte   COL_BLUE, COL_RED, COL_BLUE, COL_BROWN
 
         .segment "BSS"
 
+ArenaNo:        .res 1             ; the round's arena, 0 to ARENAS - 1
 ArenaWall:      .res 1             ; the round's wall colour

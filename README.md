@@ -1,6 +1,6 @@
 # Light Cycle C64 Remix
 
-![Release v0.7.0](docs/images/badges/release.svg)
+![Release v0.9.0](docs/images/badges/release.svg)
 ![Platform Commodore 64](docs/images/badges/platform.svg)
 ![Video PAL and NTSC](docs/images/badges/video.svg)
 ![Toolchain cc65](docs/images/badges/toolchain.svg)
@@ -57,7 +57,8 @@ still to check.
 | 3     | Bike sprites, explosion, camera     | Part done |
 | 4     | Music hook, placeholder tune        | Part done |
 | 5     | Status pane, radar, palettes        | Part done |
-| 6–9   | Arenas, menus, title, release       | Proposed  |
+| 6     | Arenas, more cycles, pick-ups       | Part done |
+| 7–9   | Menus, title, release               | Proposed  |
 
 Two things are holding up the rest of Phase 2, and both are mine to decide: how two players share a scrolling arena,
 and whether the Oric's timing goes. They're questions 8 and 11 in the [open questions](docs/UNRESOLVED.md). The
@@ -78,8 +79,8 @@ and whether the Oric's timing goes. They're questions 8 and 11 in the [open ques
 | Stick   | Port 2   | Port 1        |
 
 Fire on the joystick is boost. From the intro picture, the instructions or the demo, `1`, SPACE or fire starts a game
-against the computer and `2` starts a two-player game. RUN/STOP ends a game. The volume is fixed at 10 and the speed
-at 5 until the menus are in, and in a two-player game the view stays with player 1 for now. [How to
+against the computer and `2` starts a two-player game. RUN/STOP ends a game. The volume is fixed at 10 until
+the menus are in, each round is quicker than the last up to the fifth, and in a two-player game the view stays with player 1 for now. [How to
 Play](docs/GAMEPLAY.md) has the rules, the scoring and what the pane shows.
 
 ---
