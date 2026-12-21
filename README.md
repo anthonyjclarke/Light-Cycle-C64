@@ -1,6 +1,6 @@
 # Light Cycle C64 Remix
 
-![Release v0.5.0](docs/images/badges/release.svg)
+![Release v0.6.0](docs/images/badges/release.svg)
 ![Platform Commodore 64](docs/images/badges/platform.svg)
 ![Video PAL and NTSC](docs/images/badges/video.svg)
 ![Toolchain cc65](docs/images/badges/toolchain.svg)
@@ -44,8 +44,10 @@ and `TIME` sit in a fixed four-row pane under the arena, with a map in the middl
 are. It runs on PAL and NTSC from the one build.
 
 Underneath, the rules and the pace are still the Oric's. The bikes are a first drawing,
-there are no menus or hi-score table yet, and there's no music. I've played it by hand once, on the keyboard: the
-scroll is smooth and turning on the grid feels right. The joysticks and the sound are still to check.
+and there are no menus or hi-score table yet. The music hook is in, playing a short placeholder tune, and
+`M` on the instructions screen sets what a game plays: music and effects, music only or effects only. I've played it by
+hand once, on the keyboard: the scroll is smooth and turning on the grid feels right. The joysticks and the sound are
+still to check.
 
 | Phase | What                                | State     |
 |:------|:------------------------------------|:----------|
@@ -53,7 +55,7 @@ scroll is smooth and turning on the grid feels right. The joysticks and the soun
 | 1     | The scroll test                     | Done      |
 | 2     | The game on the block map           | Part done |
 | 3     | Bike sprites, explosion, camera     | Part done |
-| 4     | Music hook, placeholder tune        | Proposed  |
+| 4     | Music hook, placeholder tune        | Part done |
 | 5–9   | Arenas, menus, title, release       | Proposed  |
 
 Two things are holding up the rest of Phase 2, and both are mine to decide: how two players share a scrolling arena,

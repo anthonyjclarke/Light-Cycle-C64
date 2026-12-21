@@ -30,6 +30,7 @@
         .include "zp.inc"
 
         .import SetPlainIrq, ArenaWall, MapRowLo, MapRowHi, Random
+        .import MusicPlay, MusicOn
         .export InitScroll, ClearMap, ArenaOn, ArenaOff, ArenaHide, ViewUpdate, ViewSnap, ViewShake
         .exportzp zBlast, zBlastWho, zFlash, zShard
         .exportzp zShownCX, zShownCY, zFrontHi, zArenaOn
@@ -537,7 +538,18 @@ IrqFrame:
         sta     VEC_IRQ
         lda     #>IrqGlow
         sta     VEC_IRQ + 1
+        lda     MusicOn                 ; the music, last: nothing after it is timed, and the next
+        beq     :+                      ; interrupt is most of a frame away. X and Y are only
+        txa                             ; saved here, where the player needs them
+        pha
+        tya
+        pha
+        jsr     MusicPlay
         pla
+        tay
+        pla
+        tax
+:       pla
         rti
 
 ; The backdrop glow: the background colour changed line by line for

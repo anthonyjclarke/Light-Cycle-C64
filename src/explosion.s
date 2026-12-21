@@ -23,6 +23,7 @@
         .include "hw.inc"
         .include "zp.inc"
 
+        .import SoundMode
         .import Random, DrawLine, LineStep, PlotXY, UnplotPixel, WaitTicks, ViewShake
         .importzp zBlast, zBlastWho, zFlash, zShard
         .import ExplodeDX, ExplodeDY
@@ -186,9 +187,11 @@ BlastTick:
         sta     $D02C
         sta     $D02D
         sta     $D02E
+        bit     SoundMode               ; voice 3 is the music's when it has all three
+        bvs     :+
         lda     NoisePitch,x
         sta     SID_V3 + 1
-        lda     TrailColour,x           ; the crashed bike's trail: $D022 or $D023
+:        lda     TrailColour,x           ; the crashed bike's trail: $D022 or $D023
         ldy     zBlastWho
         sta     $D022,y
         lda     BlastShake,x

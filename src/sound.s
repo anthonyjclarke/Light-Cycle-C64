@@ -21,7 +21,7 @@
 
         .import WaitTicks
         .export InitSound, SetVolume, EnginesOn, EnginesOff, EngineTone
-        .export ExplosionSfx, StartSweep
+        .export ExplosionSfx, StartSweep, EffectVoice, SoundMode
 
 ; AY period -> SID frequency value
 .define SIDFREQ(period) (1064250 / (period))
@@ -56,15 +56,21 @@ InitSound:
         lda     #$F0                    ; sustain 15, release 6 ms
         sta     SID_V1 + 6
         sta     SID_V2 + 6
+        ; fall through
+
+; Voice 3 set up for the explosion and silent. The music calls this when
+; it's playing on two voices and leaving the third to the crash.
+EffectVoice:
         lda     #$0A                    ; explosion: attack 2 ms, decay 1.5 s to sustain 0
         sta     SID_V3 + 5
         lda     #$00
         sta     SID_V3 + 6
+        sta     SID_V3 + 4
         lda     #<NOISE_FREQ
         sta     SID_V3 + 0
         lda     #>NOISE_FREQ
         sta     SID_V3 + 1
-        rts
+Quiet:  rts
 
 ; A = volume 0-15. Preserves X, Y.
 SetVolume:
@@ -75,6 +81,8 @@ SetVolume:
 
 ; Gate both engine voices on at normal pitch. Preserves Y.
 EnginesOn:
+        bit     SoundMode               ; the music has the engines' voices
+        bmi     Quiet
         lda     #1
         ldx     #0
         jsr     EngineTone
@@ -87,6 +95,8 @@ EnginesOn:
         rts
 
 EnginesOff:
+        bit     SoundMode
+        bmi     Quiet
         lda     #WAVE_PULSE
         sta     SID_V1 + 4
         sta     SID_V2 + 4
@@ -95,6 +105,8 @@ EnginesOff:
 ; X = player (0/1), A = 0 boosting / 1 normal (the Oric's zSlowP1/P2).
 ; Preserves Y.
 EngineTone:
+        bit     SoundMode
+        bmi     Quiet
         cpx     #0
         beq     :+
         ldx     #7                      ; voice 2
@@ -115,6 +127,8 @@ EngineTone:
 ; turns the tones off (mixer R7 = $07: noise only). Preserves X, Y.
 ExplosionSfx:
         jsr     EnginesOff
+        bit     SoundMode               ; music on all three voices: no noise
+        bvs     Quiet
         lda     #WAVE_NOISE             ; gate off first so the envelope restarts
         sta     SID_V3 + 4
         lda     #WAVE_NOISE | GATE      ; gate stays on: decays to sustain 0
@@ -125,7 +139,11 @@ ExplosionSfx:
 ; StartSweep ramps AY periods $4FE -> $101 (A) and $5FF -> $202 (B).
 ; Blocking; needs the raster IRQ running. Leaves the engines gated on.
 StartSweep:
-        lda     #WAVE_PULSE | GATE
+        bit     SoundMode
+        bpl     :+
+        ldx     #SWEEP_STEPS * SWEEP_TICKS      ; no engines: the same wait, so a round starts
+        jmp     WaitTicks                       ; when it always did
+:       lda     #WAVE_PULSE | GATE
         sta     SID_V1 + 4
         sta     SID_V2 + 4
         ldy     #0
@@ -165,3 +183,7 @@ SweepBHi:
         .repeat SWEEP_STEPS, i
         .byte   >SWEEP_B(i)
         .endrepeat
+
+        .segment "BSS"
+
+SoundMode:      .res 1                  ; SOUND_EFFECTS, SOUND_BOTH or SOUND_MUSIC (hw.inc)

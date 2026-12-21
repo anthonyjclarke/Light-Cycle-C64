@@ -31,8 +31,8 @@ make
 
 This assembles everything in `src/` and links `build/lightcycle-c64.prg`, with a map file and a label file beside it.
 `config/game.cfg` is the memory layout. `basic_stub.s` and `main.s` link first so that `Start` lands at `$080D`, where
-the BASIC line's `SYS 2061` points. The program and its variables have to stay below `$4000`, because the VIC's
-graphics live in bank 1 from there up.
+the BASIC line's `SYS 2061` points. The program has to stay below `$4000`, because the VIC's graphics live in bank 1
+from there up. Its variables aren't in the file and sit at `$C100`.
 
 The game works out for itself whether it's on a PAL or an NTSC machine, so there's one build for both.
 

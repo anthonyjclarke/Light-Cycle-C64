@@ -1,6 +1,6 @@
 # How to Play
 
-This is how *Light Cycle C64 Remix* plays at 0.5.0, part way through Phases 2 and 3. The game underneath is still my Oric
+This is how *Light Cycle C64 Remix* plays at 0.6.0, part way through Phases 2, 3 and 4. The game underneath is still my Oric
 one: the same rounds, lives, scoring and computer player. What's new is where it happens, a scrolling arena several
 screens across. I've played it once by hand in VICE, on the keyboard. The joysticks and the sound are still to check.
 
@@ -18,7 +18,20 @@ again.
 |:-----------------|:-----------------------------------------|
 | 1, SPACE or fire | One player against the computer          |
 | 2                | Two players                              |
+| M                | Next sound setting (instructions only)   |
 | RUN/STOP         | Ends the game and goes back to the start |
+
+A short placeholder tune plays over the intro picture and the instructions. What a game plays is a setting, and `M`
+on the instructions screen steps through the three choices. The screen shows which one is set, and it starts on music
+and effects.
+
+| Setting           | In a game                                       |
+|:------------------|:------------------------------------------------|
+| Music and effects | The tune on two voices, the crash on the third  |
+| Music only        | The tune on all three voices, no crash sound    |
+| Effects only      | Both engines and the crash, no music            |
+
+The SID has three voices, so the engine drones only play with effects only. The demo is always silent.
 
 Any of the start keys works on the picture, the instructions or during the demo. There are no menus yet, so the
 volume is fixed at 10 and the speed at 5, and there's no hi-score table.

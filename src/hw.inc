@@ -98,6 +98,12 @@ IN_UP           = $08
 IN_BOOST        = $10
 
 ; Key codes returned by GetKey / WaitKey (Oric ROM codes where the game used them)
+; SoundMode: what a game plays. Bit 7 set = music plays, so no engines; bit 6 set = no crash noise
+; either. Tested with BIT.
+SOUND_EFFECTS   = $00                   ; engines and the crash, no music
+SOUND_BOTH      = $80                   ; music on voices 1 and 2, the crash on voice 3
+SOUND_MUSIC     = $C0                   ; music on all three voices
+
 KEY_LEFT        = $08
 KEY_RIGHT       = $09
 KEY_DOWN        = $0A

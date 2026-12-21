@@ -76,6 +76,7 @@ cycle's block position over four. `hud.s` draws the map's frame at `RADAR_COL` a
 | `$5C00–$5FFF` | Arena screen B, and the intro picture's screen colours |
 | `$6000–$7FFF` | Intro picture's bitmap; `$7FFF` is zeroed for the arena |
 | `$8000–$9FFF` | The map, 128×64 characters                             |
+| `$C100–$CFFF` | The program's variables (BSS)                          |
 
 ---
 
@@ -128,6 +129,24 @@ Each Oric effect has its SID equivalent in `sound.s`; the mapping is written up 
 | `EngineTone`   | `EngineSound`          | X = player, A = 0 boosting / 1 normal; keeps Y    |
 | `StartSweep`   | `StartSweep`           | Blocking ~2.6 s rise; leaves engines on           |
 | `ExplosionSfx` | `Explosion`'s AY table | Engines off, noise burst with long decay          |
+
+The music is new in the remix and has no Oric routine behind it (`music.s`). The player and its one tune are
+placeholders; the three routines are the hook the real player will sit behind.
+
+| Routine     | Contract                                                          |
+|:------------|:------------------------------------------------------------------|
+| `MusicInit` | X = voices, 3 or 2: starts the tune; 2 leaves voice 3 to the crash |
+| `MusicPlay` | Once a frame, from the frame interrupts only; uses A, X and Y     |
+| `MusicStop` | Stops it and runs `InitSound`, keeping the volume                 |
+
+Both frame interrupts call `MusicPlay` while `MusicOn` is set: the plain one in `timing.s` and the arena's `IrqFrame`
+in `scroll.s`, as its last step. The arena has three interrupts a frame, `IrqFrame`, `IrqGlow` for the backdrop and
+`IrqSplit` for the pane, and only `IrqFrame` plays music.
+
+`SoundMode` says what a game plays: `SOUND_EFFECTS`, `SOUND_BOTH` or `SOUND_MUSIC` (`hw.inc`). While it has music in
+it, `EnginesOn`, `EnginesOff`, `EngineTone` and `StartSweep` leave the SID alone, and with `SOUND_MUSIC` so does
+`ExplosionSfx`, so the game calls them the same way whatever the setting. `GameSound` in `main.s` sets the SID up for
+a game from it.
 
 ---
 

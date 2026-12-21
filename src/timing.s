@@ -9,6 +9,7 @@
         .include "hw.inc"
         .include "zp.inc"
 
+        .import MusicPlay, MusicOn
         .export InitTiming, SetPlainIrq, WaitTick, WaitTicks, Delay
 
 IRQ_LINE = 251                          ; bottom border, below the 200 visible lines
@@ -32,7 +33,7 @@ InitTiming:
         sta     zTick
         ; fall through
 
-; The plain frame interrupt: one tick a frame and nothing else. The arena
+; The plain frame interrupt: one tick a frame, and the music if a tune is on. The arena
 ; swaps in its own pair (scroll.s) and comes back here with ArenaOff.
 ; Expects IRQs masked.
 SetPlainIrq:
@@ -60,7 +61,18 @@ IrqHandler:
         lda     #$01
         sta     VIC_IRQ_FLAG            ; acknowledge
         inc     zTick
+        lda     MusicOn
+        beq     :+
+        txa
+        pha
+        tya
+        pha
+        jsr     MusicPlay
         pla
+        tay
+        pla
+        tax
+:       pla
 NmiHandler:                             ; RESTORE key: ignored
         rti
 

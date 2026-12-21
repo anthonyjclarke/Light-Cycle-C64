@@ -2,10 +2,20 @@
 
 ---
 
-## [Unreleased]
+## [0.6.0] 22-12-2026 – The music hook
 
 ### Added
 
+- The music hook (Phase 4, first part): `MusicInit`, `MusicPlay` and `MusicStop` in the new `src/music.s`. Both frame
+  interrupts call `MusicPlay` once a frame while a tune is on. On NTSC every sixth call is left out, so the tempo is
+  the same on both.
+- A placeholder player and tune behind the hook: a four-bar loop on all three voices, about 7.7 seconds long. It
+  plays through the intro picture and the instructions and stops for the demo.
+- A sound setting for a game, `SoundMode`: music and effects, music only, or effects only. `M` on the instructions
+  screen steps through them and the screen shows which is set. It starts on music and effects.
+- With music and effects, the tune plays on voices 1 and 2 and the crash noise has voice 3. There are no engine
+  drones while music plays. Music only gives the tune all three voices. Effects only is the sound as it was.
+- `-D DEMO_SOUND` when assembling `main.s` leaves the demo's sound on, for checking the modes without a keyboard.
 - `docs/ORIC_ORIGINAL.md`: a summary of the 1983 Oric game, a table of how the remix differs so far, and a link to
   the Light-Cycle-Oric repository. It's the handbook's last chapter.
 - A Background section in the README.
@@ -15,6 +25,9 @@
 
 ### Changed
 
+- The variables (BSS) moved from the end of the program to `$C100`, which frees about 400 bytes below `$4000`.
+- `MusicInit` takes the number of voices in X: 3, or 2 to leave voice 3 to the crash.
+- `IrqFrame` saves X and Y round its call to `MusicPlay`. The rest of it still uses A only.
 - The handbook's sidebar picture shows the two bike sprites where it had the white box markers. It's 352×224, up
   from 224×160, to fit them.
 - The handbook's first group is called "The game and the plan". It had the same name as its first chapter.
