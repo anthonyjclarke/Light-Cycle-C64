@@ -80,7 +80,36 @@ each round. The map itself is drawn by `SetBlock` in `plot.s`, which lights a pi
 | `$5C00–$5FFF` | Arena screen B, and the intro picture's screen colours |
 | `$6000–$7FFF` | Intro picture's bitmap; `$7FFF` is zeroed for the arena |
 | `$8000–$9FFF` | The map, 128×64 characters                             |
+| `$A000–$BFFF` | The `HIGH` segment: the intro picture's data           |
+| `$C000–$C07F` | The hi-score table, 8 entries of 16 bytes              |
 | `$C100–$CFFF` | The program's variables (BSS)                          |
+
+The `HIGH` segment is data that lives in the RAM under the BASIC ROM. A `.prg` loads in one piece, so the file
+carries it from `$4000`, after the main program padded out to its full size, and `Start` copies it to `$A000` before
+anything sets up the video memory at `$4000`. Anything put in `HIGH` has to be data that's only read once the game is
+running.
+
+---
+
+## The Menu and the Hi-Score Table
+
+These are in `menu.s`, new in the remix. The Oric asked its questions one at a time and has no equivalent.
+
+| Routine        | Does                                                          |
+|:---------------|:--------------------------------------------------------------|
+| `MenuInit`     | Once at the start: logo and trail characters into the font    |
+| `Menu`         | Shows the menu; A = `zAI`, 3 if idle, 1 for back to the title |
+| `InitHiscores` | Fills the table with the default entry                        |
+| `ShowHiscores` | The table on the text screen                                  |
+| `HiscoreEntry` | A = winner or `$FF`: adds the score, takes a name; C = shown  |
+
+The logo is characters `$40–$57` and the trail pieces `$E0–$E6`, both generated into `logo.inc` by `make logo` and
+kept in the `HIGH` segment. The menu's bikes are sprites 0 and 1 using the arena's two bike shapes, which the arena
+rebuilds for itself when it next comes on.
+
+`PaceSet` is the menu's pace: 0 slow, 1 normal, 2 fast. `PlayGame` doubles it and passes it to `SetupFrameCost` as
+the level the game starts at. A table entry is the score's 8 characters as the pane shows them, then 8 of name in
+screen codes.
 
 ---
 

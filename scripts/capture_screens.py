@@ -17,12 +17,14 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 PRG = os.path.join(ROOT, 'build', 'lightcycle-c64.prg')
 
 # name: (cycles, what it shows). Boot and autostart take ~2.5 M cycles; then the attract cycle runs untouched:
-# the intro picture for 8 s, the instructions for 10 s, then demo mode (fixed random seed, so repeatable).
+# the intro picture for 8 s, the menu for 15 s, the hi-score table for 6 s, then demo mode (fixed random seed, so
+# repeatable).
 CAPTURES = {
     'intro': (4_000_000, 'The intro picture after the cassette inlay'),
-    'instructions': (12_000_000, 'The instructions screen (placeholder)'),
-    'demo-early': (24_000_000, 'Demo mode: the first round, a few seconds in'),
-    'demo-later': (40_000_000, 'Demo mode: later in the round, the view scrolled across the arena'),
+    'menu': (14_000_000, 'The menu'),
+    'hiscores': (28_000_000, 'The hi-score table'),
+    'demo-early': (35_500_000, 'Demo mode: the first round, a few seconds in'),
+    'demo-later': (51_500_000, 'Demo mode: later in the round, the view scrolled across the arena'),
 }
 
 

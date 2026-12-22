@@ -2,6 +2,43 @@
 
 ---
 
+## [0.10.0] 22-12-2026 – Phase 7: the menu and the hi-score table
+
+### Added
+
+- A menu in place of the instructions screen (`src/menu.s`). A cursor moves up and down four rows: one player
+  against the computer, two players, PACE and SOUND. Fire or RETURN starts a game or steps a setting, and left and
+  right change a setting. The cursor keys and the joystick in port 2 both work it. On the menu, `1`, SPACE, `2` and `M` still do
+  what they did.
+- The menu's look, which is mock-up C with D's logo: LIGHT CYCLE in big letters banded white, yellow, orange and
+  red, the arena's grid dots behind the text, and the two bike sprites riding round the menu so that their trails
+  draw its frame. Yellow takes the top and the right, cyan the bottom and the left. The finished frame stays for
+  5 seconds and then they ride again.
+- `scripts/make_logo.py` and `make logo`, which generate the logo's and the trail's characters into `src/logo.inc`.
+- A PACE setting: SLOW, NORMAL or FAST. The first round is 70, 100 or 130 pixels a second, and every game still
+  gets quicker each round up to 160.
+- A hi-score table of eight entries, kept in memory until power off. A human winner whose score beats an entry types
+  a name of up to eight characters, with DEL to go back and RETURN to finish. The table starts with the Oric's
+  default name, `P.S.S.`, on every row.
+- The table shows for 6 seconds in the attract cycle, between the menu and the demo, and after every played-out
+  game.
+- The flow follows my Dork's Dilemma and Tycoon Tex remixes. Any key or fire on the intro picture or the table
+  brings up the menu, and any key the menu doesn't use goes back to the picture. A game starts from the menu only,
+  and a finished or abandoned game comes back to it. Left alone, the picture, the menu and the table show in turn
+  and then the demo plays; a key or fire during the demo goes to the menu.
+- A `TEST_KEYS` build switch that feeds the menu and the name entry a script of keys, since headless VICE can't
+  press any.
+
+### Changed
+
+- The intro picture's data moved out of the main program to the RAM at `$A000`. The file carries it from `$4000` and
+  `Start` copies it up before the video memory is set up (the `HIGH` segment in `config/game.cfg`). That freed about
+  5,000 bytes, and after this release the program has about 3,800 free below `$4000`.
+- The menu stays up for 15 seconds without a key, where the instructions had 10.
+- `make shots` takes five pictures: the intro, the menu, the hi-score table and two of the demo.
+
+---
+
 ## [0.9.0] 22-12-2026 – The remix's own pace
 
 ### Changed

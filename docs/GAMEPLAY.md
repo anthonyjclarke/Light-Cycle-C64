@@ -1,6 +1,6 @@
 # How to Play
 
-This is how *Light Cycle C64 Remix* plays at 0.9.0, part way through Phases 2 to 6. The game underneath is still my Oric
+This is how *Light Cycle C64 Remix* plays at 0.10.0, part way through Phases 2 to 6. The game underneath is still my Oric
 one: the same rounds, lives, scoring and computer player. What's new is where it happens, a scrolling arena several
 screens across. I've played it once by hand in VICE, on the keyboard. The joysticks and the sound are still to check.
 
@@ -8,22 +8,38 @@ screens across. I've played it once by hand in VICE, on the keyboard. The joysti
 
 ## Starting a Game
 
-The game starts on the intro picture, which is the Oric's. Leave it for 8 seconds and the instructions come up, and
-after 10 seconds on those the demo runs, with the computer riding both cycles for four rounds. Then it goes round
-again.
+The game starts on the intro picture, which is the Oric's. Press any key or fire, or leave it for 8 seconds, and the
+menu comes up. Any key the menu doesn't use goes back to the picture, so the two swap back and forth, as they do on
+my Dork's Dilemma and Tycoon Tex remixes.
 
-![The instructions screen, a placeholder until the menus are done](images/readme-instructions.png)
+Left alone, the menu gives way after 15 seconds to the hi-score table, which shows for 6, and then the demo runs,
+with the computer riding both cycles for four rounds. Then it goes round again from the picture. A key or fire
+during the demo stops it and brings up the menu.
 
-| Key              | Does                                     |
-|:-----------------|:-----------------------------------------|
-| 1, SPACE or fire | One player against the computer          |
-| 2                | Two players                              |
-| M                | Next sound setting (instructions only)   |
-| RUN/STOP         | Ends the game and goes back to the start |
+![The menu, with the two bikes part way round drawing its frame](images/readme-menu.png)
 
-A short placeholder tune plays over the intro picture and the instructions. What a game plays is a setting, and `M`
-on the instructions screen steps through the three choices. The screen shows which one is set, and it starts on music
-and effects.
+The two bikes ride round the menu and their trails draw its frame, then they do it again. That's only for show.
+
+The menu has a cursor and four rows. Move it with the joystick in port 2 or the cursor keys (up and left need SHIFT,
+as they always do on a C64).
+
+| On the menu      | Does                                            |
+|:-----------------|:------------------------------------------------|
+| Up, down         | Move the cursor                                 |
+| Fire or RETURN   | Start that game, or step that setting           |
+| Left, right      | Change the setting the cursor is on             |
+| 1 or SPACE       | One player against the computer, straight away  |
+| 2                | Two players, straight away                      |
+| M                | Next sound setting                              |
+| Any other key    | Back to the intro picture                       |
+
+A game only starts from the menu. Any key or fire on the intro picture or the hi-score table brings the menu up.
+RUN/STOP ends a game and goes back to the menu.
+
+PACE sets how fast the first round is: SLOW, NORMAL or FAST. It starts on NORMAL.
+
+A short placeholder tune plays over the intro picture, the menu and the table. What a game plays is the SOUND
+setting, which has three choices and starts on music and effects.
 
 | Setting           | In a game                                       |
 |:------------------|:------------------------------------------------|
@@ -33,8 +49,17 @@ and effects.
 
 The SID has three voices, so the engine drones only play with effects only. The demo is always silent.
 
-Any of the start keys works on the picture, the instructions or during the demo. There are no menus yet, so the
-volume is fixed at 10 and there's no hi-score table.
+The volume is fixed at 10.
+
+### The Hi-Score Table
+
+![The hi-score table as it starts, every row the Oric's default](images/readme-hiscores.png)
+
+The table holds eight scores, and it comes up after every game that's played out. When the winner is a person with
+a score that beats one of them, the new score is in yellow and the winner types a name: up to eight characters, DEL to go
+back, RETURN to finish. The computer never goes on the table, and nor does a game ended with RUN/STOP.
+
+The table is kept in memory, so it's lost when the C64 is switched off. Saving it to disk is still to do.
 
 ---
 
@@ -107,15 +132,16 @@ into something, never because the bike's picture overlaps a trail beside it.
 ![The eight bike images: both players, four headings each](images/bike-designs.png)
 
 From 0.9.0 the pace is the remix's own and goes up as a game goes on. Each crash ends a round, and the next round is
-quicker until the fifth, where it stays.
+15 pixels a second quicker until it reaches 160, where it stays. The menu's PACE setting picks where the first round
+starts.
 
-| Round       | Pixels a second | Across the arena |
-|:------------|:----------------|:-----------------|
-| 1           | 100             | 10 seconds       |
-| 2           | 115             | 9 seconds        |
-| 3           | 130             | 8 seconds        |
-| 4           | 145             | 7 seconds        |
-| 5 and later | 160             | 6 seconds        |
+| PACE   | Round 1 | Reaches 160 in | Across the arena, round 1 |
+|:-------|:--------|:---------------|:--------------------------|
+| SLOW   | 70      | Round 7        | 15 seconds                |
+| NORMAL | 100     | Round 5        | 10 seconds                |
+| FAST   | 130     | Round 3        | 8 seconds                 |
+
+The speeds are in pixels a second. At 160 a cycle crosses the arena in about 6 seconds.
 
 Boost is a third quicker again, and the other cycle slows a little whilst one boosts. One-player and two-player
 games run at the same pace.

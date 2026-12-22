@@ -66,12 +66,16 @@ This writes `build/lightcycle-c64.d64` with the game on it as `LIGHT CYCLE`. Loa
 make shots
 ```
 
-`make shots` boots the game headless at full speed four times and saves a screen from each to `build/shots/`: the
-intro picture, the instructions and two moments from the demo. Each is taken at a fixed cycle count, and the demo
+`make shots` boots the game headless at full speed five times and saves a screen from each to `build/shots/`: the
+intro picture, the menu, the hi-score table and two moments from the demo. Each is taken at a fixed cycle count, and the demo
 starts from a fixed random seed, so the pictures come out the same every run until the game changes.
 
-VICE can't press the C64's keys from the command line, so a headless run only ever sees the picture, the instructions
-and the demo. A screenshot shows that the game started and drew what it should. It isn't a play-through.
+VICE can't press the C64's keys from the command line, so a headless run only ever sees the picture, the menu, the
+table and the demo. A screenshot shows that the game started and drew what it should. It isn't a play-through.
+
+For the menu and the name entry there's a build switch, `TEST_KEYS`. Assemble `main.s` and `menu.s` with
+`-D TEST_KEYS` and the program skips the intro, puts two scores on the table, and feeds the name entry and the menu a
+script of keys, one every half second. It's only for checking those screens from screenshots.
 
 ```bash
 make readme-shots

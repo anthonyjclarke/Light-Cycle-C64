@@ -79,7 +79,7 @@ NextDest:
         inc     zPix + 1
 :       rts
 
-        .segment "RODATA"
+        .segment "HIGH"                 ; at $A000: see config/game.cfg
 
 IntroData:
         .incbin "intro.rle"

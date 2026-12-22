@@ -32,6 +32,7 @@
         .import SetPlainIrq, ArenaWall, MapRowLo, MapRowHi, Random
         .import MusicPlay, MusicOn
         .export InitScroll, ClearMap, ArenaOn, ArenaOff, ArenaHide, ViewUpdate, ViewSnap, ViewShake
+        .export BikeSrcLo, BikeSrcHi
         .exportzp zBlast, zBlastWho, zFlash, zShard
         .exportzp zShownCX, zShownCY, zFrontHi, zArenaOn
 

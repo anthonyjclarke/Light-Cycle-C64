@@ -13,6 +13,7 @@
 #   make handbook-art  the handbook's sidebar picture and tab icon
 #   make badges        the README badges
 #   make bikes         src/bikes.inc and the preview picture, from the drawings in scripts/make_bikes.py
+#   make logo          src/logo.inc, the menu's logo and trail characters
 #   make readme-shots  make shots, copied into docs/images/
 #
 # The Phase 1 scroll test (tests/scroll/) is a separate program:
@@ -29,7 +30,7 @@ D64    := build/$(NAME).d64
 CFG    := config/game.cfg
 
 # basic_stub must link first so main's CODE starts at $080D (SYS 2061)
-SOURCES := basic_stub.s main.s intro.s music.s game.s player.s ai.s arena.s explosion.s bonus.s score.s hud.s oric_tables.s \
+SOURCES := basic_stub.s main.s menu.s intro.s music.s game.s player.s ai.s arena.s explosion.s bonus.s score.s hud.s oric_tables.s \
            platform.s video.s plot.s scroll.s timing.s input.s sound.s zp.s
 OBJECTS := $(addprefix build/obj/,$(SOURCES:.s=.o))
 INCLUDES := $(wildcard src/*.inc)
@@ -38,7 +39,7 @@ NODE   ?= node
 PYTHON ?= python3
 
 .PHONY: all d64 run shots clean scrolltest run-scrolltest shots-scrolltest \
-        docs-html docs-watch docs-check test-docs handbook-art badges bikes readme-shots
+        docs-html docs-watch docs-check test-docs handbook-art badges bikes logo readme-shots
 
 all: $(PRG)
 
@@ -46,6 +47,7 @@ build/obj:
 	mkdir -p $@
 
 build/obj/intro.o: src/intro.rle
+build/obj/menu.o: src/logo.inc
 
 build/obj/%.o: src/%.s $(INCLUDES) | build/obj
 	ca65 -I src --bin-include-dir src -g -o $@ $<
@@ -103,9 +105,13 @@ bikes:
 # The demo plays the same way every run, but check the pictures after any change to the game.
 readme-shots: shots
 	cp build/shots/intro.png docs/images/readme-intro.png
-	cp build/shots/instructions.png docs/images/readme-instructions.png
+	cp build/shots/menu.png docs/images/readme-menu.png
+	cp build/shots/hiscores.png docs/images/readme-hiscores.png
 	cp build/shots/demo-early.png docs/images/readme-demo.png
 	cp build/shots/demo-later.png docs/images/block-arena.png
+
+logo:
+	$(PYTHON) scripts/make_logo.py
 
 clean:
 	rm -rf build

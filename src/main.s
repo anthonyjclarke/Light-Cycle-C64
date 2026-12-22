@@ -1,17 +1,19 @@
 ; Light Cycle (C64) — entry point and attract loop
 ;
-; The attract cycle: the intro picture, then the instructions (a text
-; placeholder until the menus), then demo mode, the computer
-; against itself, and round again. A key or fire on any of them starts a
-; game: one player against the computer, or two players, five lives each.
-; The hi-score table and the play-again screen arrive with the menus; until
-; then a finished game, or RUN/STOP, returns to the attract cycle.
+; The attract cycle: the intro picture, the menu, the hi-score table, then
+; demo mode, the computer against itself, and round again. A key or fire on
+; the picture or the table brings up the menu, and any key the menu doesn't
+; use goes back to the picture, as on my Dork's Dilemma and Tycoon Tex
+; remixes. A game is started from the menu: one player against the
+; computer, or two players, five lives each. A played-out game ends on the
+; hi-score table, where the winner types a name if the score earned a
+; place, and then goes back to the menu. RUN/STOP, and a key during the
+; demo, go straight to the menu.
 
         .include "hw.inc"
         .include "zp.inc"
-        .include "screencodes.inc"
 
-        .import __BSS_RUN__, __BSS_SIZE__
+        .import __BSS_RUN__, __BSS_SIZE__, __HIGH_LOAD__, __HIGH_RUN__, __HIGH_SIZE__
         .import InitPlatform
         .import TextOn, ClearText, PrintText
         .import WaitTick, GetKey, ReadFire
@@ -21,23 +23,44 @@
         .import DefineHudGlyphs, ResetScores, DecideWinner, FlashWinner, Delay
         .import InitScroll, ArenaOff
         .import MusicInit, MusicStop, SoundMode, ArenaNo
+        .import ScoreP1
+        .import Menu, MenuInit, PaceSet, InitHiscores, ShowHiscores, HiscoreEntry
         .export Start
 
 DEFAULT_VOLUME  = 10
 DEFAULT_SPEED   = 1
 INTRO_SECONDS   = 8                     ; idle time on the picture
-SOUND_ROW       = 11                    ; the sound setting's row on the instructions
-TITLE_SECONDS   = 10                    ; idle time on the instructions before the demo
+HISCORE_SECONDS = 6                     ; idle time on the hi-score table
+DEMO_LEVEL      = 2                     ; the demo's pace: the menu's NORMAL
 DEMO_ROUNDS     = 4
 
 AI_NONE         = %00                   ; two players
 AI_P2           = %10                   ; one player against the computer (the Oric's)
 AI_BOTH         = %11                   ; demo
+MENU_BACK       = %01                   ; from Menu: back to the picture
 
         .segment "CODE"
 
 Start:
         sei
+        lda     #<__HIGH_LOAD__         ; the data for $A000 loaded at $4000: move it up, in whole
+        sta     zPtr                    ; pages, before the video memory goes there. The ROM is
+        lda     #>__HIGH_LOAD__         ; still banked in, and writes go to the RAM under it.
+        sta     zPtr + 1
+        lda     #<__HIGH_RUN__
+        sta     zPix
+        lda     #>__HIGH_RUN__
+        sta     zPix + 1
+        ldx     #>(__HIGH_SIZE__ + 255)
+        ldy     #0
+@high:  lda     (zPtr),y
+        sta     (zPix),y
+        iny
+        bne     @high
+        inc     zPtr + 1
+        inc     zPix + 1
+        dex
+        bne     @high
         lda     #0                      ; clear zero page ($00 and $01 are the processor port). BASIC
         ldx     #2                      ; and the KERNAL leave their own values there, and a variable
 @zp:    sta     $00,x                   ; that's read before it's set would make the game play
@@ -47,8 +70,12 @@ Start:
         jsr     ClearBss
         jsr     DefineHudGlyphs
         jsr     InitScroll
+        jsr     InitHiscores
+        jsr     MenuInit
         lda     #SOUND_BOTH
         sta     SoundMode
+        lda     #1                      ; NORMAL
+        sta     PaceSet
         lda     #$12                    ; fixed seed; mixed with the tick count when a key starts a game
         ldx     #$34
         ldy     #$56
@@ -58,29 +85,70 @@ Start:
         lda     #DEFAULT_SPEED
         sta     zSpeed
 
-Attract:
-        jsr     IntroScreen
-        lda     #0                      ; the tune plays through the picture and the instructions,
-        sta     TitleShown              ; on all three voices
+.ifdef TEST_KEYS                        ; two games' worth of scores for the table, then the menu
+        lda     #AI_P2
+        sta     zAI
+        jsr     ResetScores
         ldx     #3
-        jsr     MusicInit
-        lda     #INTRO_SECONDS
-        jsr     WaitChoice
+:       txa
+        ora     #'1'
+        sta     ScoreP1 + 4,x
+        dex
+        bpl     :-
+        lda     #0
+        jsr     HiscoreEntry
+        jsr     ResetScores
+        lda     #'5'
+        sta     ScoreP1 + 6
+        lda     #0
+        jsr     HiscoreEntry
+        jsr     Menu
+        jsr     ShowHiscores
+@hang:  jmp     @hang
+.endif
+
+Attract:
+        jsr     MenuMusic
+@picture:
+        jsr     IntroScreen
+        lda     #INTRO_SECONDS          ; a key or fire brings the menu up sooner
+        jsr     WaitAny
+@menu:  jsr     Menu
+        cmp     #MENU_BACK
+        beq     @picture
         cmp     #AI_BOTH
         bne     @play
-        jsr     TitleScreen
-        lda     #TITLE_SECONDS
-        jsr     WaitChoice
-        cmp     #AI_BOTH
-        bne     @play
-        jsr     MusicStop
+        jsr     ShowHiscores
+        lda     #HISCORE_SECONDS
+        jsr     WaitAny
+        bcs     @menu
+        jsr     MusicStop               ; nothing touched on all three: the demo
         jsr     Demo
         jsr     ArenaOff
-        jmp     Attract
+        lda     DemoLeft                ; played right through: round again from the picture
+        beq     Attract
+        bne     @back                   ; stopped with a key or fire: the menu
 @play:  sta     zAI
+        jsr     MixSeed
         jsr     PlayGame
         jsr     ArenaOff
-        jmp     Attract
+        lda     Winner                  ; abandoned with RUN/STOP: straight back to the menu
+        bmi     @back
+        jsr     MenuMusic
+        jsr     HiscoreEntry            ; a played-out game ends on the table
+        bcs     :+
+        jsr     ShowHiscores
+:       lda     #HISCORE_SECONDS
+        jsr     WaitAny
+        jmp     @menu
+@back:  jsr     MenuMusic
+        jmp     @menu
+
+; The tune for the picture, the menu and the table, on all three voices.
+MenuMusic:
+        ldx     #3
+        lda     #0
+        jmp     MusicInit
 
 ; ---------------------------------------------------------------------------
 ; A match: rounds until a player has no lives left (or RUN/STOP), then the
@@ -90,6 +158,9 @@ PlayGame:
         jsr     ResetScores
         lda     #$FF                    ; the first round is in the classic arena
         sta     ArenaNo
+        sta     Winner                  ; no winner until the game is played out
+        lda     PaceSet                 ; slow, normal and fast start two levels apart
+        asl     a
         jsr     SetupFrameCost
 @round: jsr     RoundStart
 @tick:  jsr     RunTick
@@ -103,6 +174,7 @@ PlayGame:
         bne     @round
         jsr     EnginesOff
         jsr     DecideWinner
+        sta     Winner
         jsr     FlashWinner
         jsr     Delay                   ; Oric GameOver: two Delays
         jmp     Delay
@@ -138,6 +210,7 @@ Demo:
         jsr     ResetScores
         lda     #$FF                    ; the first round is in the classic arena
         sta     ArenaNo
+        lda     #DEMO_LEVEL
         jsr     SetupFrameCost
 @round: jsr     RoundStart
 @tick:  jsr     RunTick
@@ -156,104 +229,28 @@ Demo:
         pla
         jmp     SetVolume
 
-; ---------------------------------------------------------------------------
-; Placeholder instructions screen.
-TitleScreen:
-        lda     #$20
-        ldx     #COL_GREY
-        jsr     ClearText
-        jsr     TextOn
-        ldx     #0
-@line:  lda     TitleLines,x
-        bmi     @lines
-        sta     zTmp2                   ; row
-        lda     TitleLines + 1,x
-        sta     zTmp3                   ; colour
-        lda     TitleLines + 2,x
-        sta     zPtr
-        lda     TitleLines + 3,x
-        sta     zPtr + 1
-        txa
-        pha
-        ldx     #3                      ; column
-        ldy     zTmp2
-        lda     zTmp3
-        jsr     PrintText
-        pla
-        clc
-        adc     #4
-        tax
-        bne     @line
-@lines: inc     TitleShown
-        ; fall through
-
-; The sound setting's name on the instructions screen.
-ShowSound:
-        lda     SoundMode
-        asl
-        rol
-        rol
-        and     #3                      ; 0 effects, 2 both, 3 music
-        tax
-        lda     SoundNameLo,x
-        sta     zPtr
-        lda     SoundNameHi,x
-        sta     zPtr + 1
-        ldx     #15
-        ldy     #SOUND_ROW
-        lda     #COL_WHITE
-        jmp     PrintText
-
-; M on the instructions screen: the next sound setting, and the screen
-; stays up its full time again.
-NextSound:
-        lda     SoundMode
-        beq     @both
-        cmp     #SOUND_MUSIC
-        beq     @fx
-        lda     #SOUND_MUSIC
-        bne     @set
-@both:  lda     #SOUND_BOTH
-        bne     @set
-@fx:    lda     #SOUND_EFFECTS
-@set:   sta     SoundMode
-        lda     #TITLE_SECONDS
+; Wait up to A seconds, or until a key or fire once fire has been let go.
+; Returns carry set if it was a key or fire.
+WaitAny:
         sta     TitleSecs
-        jmp     ShowSound
-
-; Wait up to A seconds for a choice: returns A = zAI for the game chosen
-; (1, SPACE or fire: one player; 2: two players), or AI_BOTH on timeout.
-WaitChoice:
-        sta     TitleSecs
+@held:  jsr     WaitTick
+        jsr     ReadFire
+        bcs     @held
 @sec:   lda     #50
         sta     TitleTicks
 @tick:  jsr     WaitTick
         jsr     ReadFire
-        bcs     @one
-        jsr     GetKey
-        cmp     #'1'
-        beq     @one
-        cmp     #' '
-        beq     @one
-        cmp     #'2'
-        beq     @two
-        cmp     #'M'
-        bne     :+
-        lda     TitleShown              ; not on the intro picture, which shares the colour RAM
+        bcs     @done
+        jsr     GetKey                  ; Z clear for a key (A isn't 0 without one)
         beq     :+
-        jsr     NextSound
+        sec
+        rts
 :       dec     TitleTicks
         bne     @tick
         dec     TitleSecs
         bne     @sec
-        lda     #AI_BOTH
-        rts
-@one:   jsr     MixSeed
-        lda     #AI_P2
-        rts
-@two:   jsr     MixSeed
-        lda     #AI_NONE
-        rts
+        clc
+@done:  rts
 
 ; A human started the game: let the moment vary the arena.
 MixSeed:
@@ -283,43 +280,6 @@ ClearBss:
         jmp     @loop
 @done:  rts
 
-        .segment "RODATA"
-
-TitleLines:
-        .byte   3, COL_CYAN
-        .word   Text1
-        .byte   7, COL_WHITE
-        .word   Text2
-        .byte   9, COL_WHITE
-        .word   Text3
-        .byte   SOUND_ROW, COL_WHITE
-        .word   TextM
-        .byte   13, COL_GREY
-        .word   Text4
-        .byte   14, COL_GREY
-        .word   Text5
-        .byte   15, COL_GREY
-        .word   Text6
-        .byte   18, COL_GREY
-        .word   Text7
-        .byte   21, COL_DARKGREY
-        .word   Text8
-        .byte   $FF
-Text1:  .byte   "L I G H T   C Y C L E", STR_END
-Text2:  .byte   "1 OR SPACE  ONE PLAYER V COMPUTER", STR_END
-Text3:  .byte   "2           TWO PLAYERS", STR_END
-TextM:  .byte   "M           ", STR_END
-SoundFx:        .byte   "EFFECTS ONLY     ", STR_END
-SoundBoth:      .byte   "MUSIC AND EFFECTS", STR_END
-SoundMusic:     .byte   "MUSIC ONLY       ", STR_END
-SoundNameLo:    .byte   <SoundFx, 0, <SoundBoth, <SoundMusic
-SoundNameHi:    .byte   >SoundFx, 0, >SoundBoth, >SoundMusic
-Text4:  .byte   "         UP DOWN LEFT RIGHT BOOST", STR_END
-Text5:  .byte   "PLAYER 1  2   A    W    E     R", STR_END
-Text6:  .byte   "PLAYER 2  @  RSH   :    ;     L", STR_END
-Text7:  .byte   "JOYSTICKS: PORT 2 = P1, PORT 1 = P2", STR_END
-Text8:  .byte   "RUN/STOP ENDS A GAME", STR_END
-
         .segment "DATA"
 
 BssPages:       .byte   >__BSS_SIZE__   ; ClearBss page counter
@@ -328,5 +288,5 @@ BssPages:       .byte   >__BSS_SIZE__   ; ClearBss page counter
 
 TitleSecs:      .res 1
 TitleTicks:     .res 1
-TitleShown:     .res 1                  ; non-zero while the instructions are up
+Winner:         .res 1                  ; 0 or 1 once a game is played out, $FF if it was abandoned
 DemoLeft:       .res 1

@@ -220,8 +220,8 @@ about it are still unconfirmed, and the real player still belongs under the BASI
 in the main program because it's small. To make room I moved the variables out to `$C100`, so the program now has
 about 360 bytes free below `$4000`.
 
-How the voices are shared during a game is a setting, which I decided on 22-12-2026. It's `SoundMode`, and `M` on the
-instructions screen steps through it until the menus are in.
+How the voices are shared during a game is a setting, which I decided on 22-12-2026. It's `SoundMode`, and from 0.10.0
+it's the SOUND row on the menu.
 
 | Setting           | Voices 1 and 2 | Voice 3     |
 |:------------------|:---------------|:------------|
@@ -308,7 +308,7 @@ The game no longer needs the 8 KB bitmap while playing, though the title picture
 | `$5800–$5FFF` | Status font and radar characters                  |
 | `$6000–$7FFF` | Title bitmap; more sprite shapes during the game  |
 | `$8000–$9FFF` | The world map                                     |
-| `$A000–$BFFF` | Music player and tunes                            |
+| `$A000–$BFFF` | Intro picture data (0.10.0); music later          |
 | `$C000–$C0FF` | Hi-score table                                    |
 | `$C100–$CFFF` | The variables (from 0.6.0), and arena layouts     |
 
@@ -328,9 +328,30 @@ extra areas for the map, the music and the overflow.
 | 4     | Music hook and effect sharing, placeholder tune         | Part done       |
 | 5     | Status pane, radar, palettes                            | Part done       |
 | 6     | Arenas, several computer cycles, pick-ups, derez        | Part done       |
-| 7     | Menus, options, hi-score table and disk saving          | Proposed        |
+| 7     | Menus, options, hi-score table and disk saving          | Part done       |
 | 8     | Title picture, real music, PAL/NTSC pass                | Proposed        |
 | 9     | Release: `.prg`, `.d64`, handbook                       | Proposed        |
+
+### Proposed: Graphics and Sound Export
+
+Not started, and not scheduled against a phase yet. I want to be able to hand the game's graphics and sound to
+people helping from outside, and take their work back, without them needing the source or the tools.
+
+What I'd expect it to cover:
+
+- **Graphics out:** the bike sprites, the crash blast and shards, the wall and block characters, the pane's font and
+  icons, the menu's logo and trail pieces, and the intro picture, as PNGs at a sensible size with the C64 palette,
+  plus the raw data in a form a C64 graphics editor can open.
+- **Sound out:** the tune's note data in a readable form, the instrument settings, the effects' settings, and a
+  recording of each as a WAV.
+- **A way back in:** edited sprites and characters read back into the generated include files, the way
+  `make bikes` already does from the drawings in `scripts/make_bikes.py`.
+- **One command and one zip**, with a short README for the helper saying what each file is and what the limits are
+  (sizes, colours per sprite, voices).
+
+Dork's Dilemma and Tycoon Tex already have a pack like this, so the first step is to see how much of theirs carries
+over. Still to decide: which formats the helpers want, and whether music goes out before the real player is chosen
+(open question 9).
 
 Phase 1 is deliberately a throwaway-quality test of the two risky things: scrolling a block map in eight directions,
 and holding a steady pane under it on both PAL and NTSC. The decision between scrolling, locked single screens, and
@@ -545,6 +566,48 @@ register, which is why the whole trail goes at once. I've only seen this in capt
 Checked from headless captures on PAL: the bike sits on its trail, both headings draw, and with the view pushed so
 player 1 rides along its foot the bike is cut off cleanly at the last arena line with nothing in the gap. I haven't
 seen it in motion yet.
+
+---
+
+## Phase 7: The Menu and the Hi-Score Table
+
+Before anything could be added the program needed room: it had about 190 bytes left below `$4000`. The intro
+picture's data was the biggest single thing in it at 5,054 bytes, and it's only read when the picture is drawn, so it
+moved to the RAM at `$A000`. The file carries it from `$4000` and the game copies it up as it starts.
+
+I chose three things on 22-12-2026: one menu screen with a cursor, a pace setting as the only new option, and a
+hi-score table with names that's kept in memory for now.
+
+![The menu as built, with the bikes part way round](images/readme-menu.png)
+
+The menu replaces the instructions screen and keeps the controls on it. The pace setting starts a game two levels
+lower or higher on the same ladder of speeds, so every game still ends up at 160 pixels a second. The table is eight
+entries as on the Oric, with the Oric's default name, `P.S.S.`.
+
+### Dressing the Menu: Options
+
+The menu as first built was plain text and looked bland next to the game. These four were the mock-ups to choose
+from, drawn by `scripts/make_menu_mockups.py`. I picked C with D's logo on 22-12-2026, and that's what 0.10.0 has:
+the banded logo, the grid dots, and the bikes riding round to draw the frame. D's grid to the horizon wasn't built.
+
+| Mock-up | What it adds                                        | Cost                    |
+|:--------|:----------------------------------------------------|:------------------------|
+| A       | Big logo in colour bands, a bike as the cursor      | Small                   |
+| B       | A, inside a studded wall like the arena's           | Small                   |
+| C       | The two bikes ride round, their trails the frame    | Medium: it's animated   |
+| D       | A picture on top: logo over a grid to the horizon   | Largest: a raster split |
+
+![A: a banded logo, trail lines and a bike for the cursor](mockups/menu-a-logo-and-bike-cursor.png)
+
+![B: the same inside a studded wall](mockups/menu-b-studded-wall.png)
+
+![C: the bikes ride round the menu and their trails make the frame](mockups/menu-c-bikes-draw-the-frame.png)
+
+![D: the logo over a grid running to the horizon, bikes crossing it](mockups/menu-d-picture-top.png)
+
+Still to do in this phase: saving the table to disk, which needs the KERNAL banked in for the save and the load, and
+a custom font for the menu's text. Volume, starting arena and lives aren't on the menu. I've checked the menu and
+the name entry with a scripted test build, since headless VICE can't press keys, but not by hand.
 
 ---
 

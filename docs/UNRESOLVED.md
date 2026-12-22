@@ -59,8 +59,8 @@ carries the PSS logo. For the C16 version I decided on my own picture with no pu
 4 and 7 are subject to the Phase 1 scroll test holding up when I try it by hand ([remix plan](REMIX_PLAN.md)).
 
 On 10, "both" is the tune on two voices and the crash on the third, with no engine drones. Whether one engine should
-share that third voice with the crash is still to try. The setting is on the `M` key on the instructions screen until
-the menus are in.
+share that third voice with the crash is still to try. From 0.10.0 the setting is the SOUND row on
+the menu.
 
 On 1, I'd settled on 24×8 for every heading, but a sprite is only 21 lines tall, so the bike seen from above is 8×20.
 

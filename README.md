@@ -1,6 +1,6 @@
 # Light Cycle C64 Remix
 
-![Release v0.9.0](docs/images/badges/release.svg)
+![Release v0.10.0](docs/images/badges/release.svg)
 ![Platform Commodore 64](docs/images/badges/platform.svg)
 ![Video PAL and NTSC](docs/images/badges/video.svg)
 ![Toolchain cc65](docs/images/badges/toolchain.svg)
@@ -44,8 +44,8 @@ and `TIME` sit in a fixed four-row pane under the arena, with a radar in the mid
 the walls, both trails and where both cycles are. It runs on PAL and NTSC from the one build.
 
 Underneath, the rules and the pace are still the Oric's. The bikes are a first drawing,
-and there are no menus or hi-score table yet. The music hook is in, playing a short placeholder tune, and
-`M` on the instructions screen sets what a game plays: music and effects, music only or effects only. I've played it by
+and the hi-score table isn't saved to disk yet. The music hook is in, playing a short placeholder tune, and
+the menu sets the pace and what a game plays: music and effects, music only or effects only. I've played it by
 hand once, on the keyboard: the scroll is smooth and turning on the grid feels right. The joysticks and the sound are
 still to check.
 
@@ -58,10 +58,11 @@ still to check.
 | 4     | Music hook, placeholder tune        | Part done |
 | 5     | Status pane, radar, palettes        | Part done |
 | 6     | Arenas, more cycles, pick-ups       | Part done |
-| 7–9   | Menus, title, release               | Proposed  |
+| 7     | Menu, pace setting, hi-score table  | Part done |
+| 8–9   | Title, real music, release          | Proposed  |
 
-Two things are holding up the rest of Phase 2, and both are mine to decide: how two players share a scrolling arena,
-and whether the Oric's timing goes. They're questions 8 and 11 in the [open questions](docs/UNRESOLVED.md). The
+One thing is holding up the rest of Phase 2, and it's mine to decide: how two players share a scrolling arena.
+It's question 8 in the [open questions](docs/UNRESOLVED.md). The
 [remix plan](docs/REMIX_PLAN.md) has every phase, the decisions and the options I weighed up, and the
 [handbook](docs/LIGHT_CYCLE_C64.html) collects all of the docs in one HTML file that opens offline.
 
@@ -78,7 +79,7 @@ and whether the Oric's timing goes. They're questions 8 and 11 in the [open ques
 | Boost   | `R`      | `L`           |
 | Stick   | Port 2   | Port 1        |
 
-Fire on the joystick is boost. From the intro picture, the instructions or the demo, `1`, SPACE or fire starts a game
+Fire on the joystick is boost. Any key on the intro picture brings up the menu. On the menu, `1`, SPACE or fire starts a game
 against the computer and `2` starts a two-player game. RUN/STOP ends a game. The volume is fixed at 10 until
 the menus are in, each round is quicker than the last up to the fifth, and in a two-player game the view stays with player 1 for now. [How to
 Play](docs/GAMEPLAY.md) has the rules, the scoring and what the pane shows.

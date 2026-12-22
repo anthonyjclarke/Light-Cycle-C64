@@ -31,10 +31,11 @@
         .export SetupFrameCost, RoundStart, RunTick, Crash
 
 ; The pace for each level, in pixels a second on PAL (NTSC comes out the
-; same): the first round, then quicker by PACE_STEP a round up to the last.
-PACE_FIRST      = 100
+; same), quicker by PACE_STEP a level and a level a round up to the last.
+; The menu's SLOW, NORMAL and FAST start a game at levels 0, 2 and 4.
+PACE_FIRST      = 70
 PACE_STEP       = 15
-LEVELS          = 5
+LEVELS          = 7
 ; A frame's cost for a pace: a frame is a pixel and PAL has 50 ticks a second.
 .define COST(pace) (19950 * 50 / (pace))
 ; One C64 frame in microseconds: 19656 cycles at 985248 Hz (PAL),
@@ -46,9 +47,8 @@ MAX_FRAMES      = 6                     ; per tick: guards against a runaway bud
 
         .segment "CODE"
 
-; A new game starts at the first level.
+; A new game starts at level A.
 SetupFrameCost:
-        lda     #0
         sta     Level
         rts
 
