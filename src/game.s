@@ -25,6 +25,7 @@
         .importzp zArenaOn
         .import DrawHud, HudRound, TickTime, AwardOpponent
         .import DrawBorder, SetArenaColours, DrawArena, RandomStarts
+        .import FillBoost
         .import MovePlayer, BonusBlocks, SetBonusWait, Explosion
         .import TrailShow, BikeShapes
         .import WaitTick, WaitTicks
@@ -69,6 +70,7 @@ RoundStart:
         bne     :+
         jsr     DrawHud
 :       jsr     HudRound
+        jsr     FillBoost
         jsr     ArenaOn
         ldx     Level                   ; the round's pace, and the next round's level
         lda     CostLo,x

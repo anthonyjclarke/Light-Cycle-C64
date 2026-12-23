@@ -2,6 +2,26 @@
 
 ---
 
+## [0.15.0] 23-12-2026 – Boost runs out
+
+### Added
+
+- Each player has a bar of boost in the pane, under their lives. Boosting drains it and it refills by itself, four
+  times slower. A full bar is good for 64 blocks and every round starts with one.
+
+### Changed
+
+- When the bar runs out boost stops, and the button has to be let go before it works again.
+- The computer has the same bar. It waits until it's three quarters full before it boosts, where it used to boost
+  nearly all the time.
+
+### Fixed
+
+- `make run` stopped at `?FILE NOT FOUND`. VICE was looking for the game on the scores disk, so it now puts the game
+  straight into memory.
+
+---
+
 ## [0.14.0] 23-12-2026 – The hi-score table matches the menu
 
 ### Changed

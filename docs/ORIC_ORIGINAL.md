@@ -49,6 +49,7 @@ The Remix column is the game as it stands now, not where it's heading.
 | Sound chip    | AY-3-8912                    | SID                             |
 | Menus         | Volume, players, speed       | One menu: players, pace, sound  |
 | Hi-scores     | Eight Light Cycle Heroes     | Eight, saved to disk            |
+| Boost         | As long as it's held         | A bar that drains and refills   |
 | Pace          | Set from the menu            | Goes up each round              |
 | Computer      | Turns toward the other cycle | Turns to the roomier side       |
 

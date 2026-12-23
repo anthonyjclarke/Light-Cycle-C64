@@ -1,6 +1,6 @@
 # How to Play
 
-This is how *Light Cycle C64 Remix* plays at 0.14.0, part way through Phases 2 to 7. The game underneath is still my
+This is how *Light Cycle C64 Remix* plays at 0.15.0, part way through Phases 2 to 7. The game underneath is still my
 Oric one: the same rounds, lives and scoring. What's new is where it happens, a scrolling arena several screens
 across, and a computer player that puts up more of a fight. I've played it by hand in VICE, on the keyboard, and the
 sound is fine. The joysticks are still to check.
@@ -131,18 +131,32 @@ The grey dots are a grid to judge speed and distance by. They aren't obstacles.
 Each cycle leaves a trail that never fades, yellow for player 1 and cyan for player 2. Ride into anything solid and
 you crash: a wall, a wedge, either trail or a bonus block. The test is the block the cycle is about to enter.
 
-Hold boost to go faster. Every so often a bonus block appears somewhere empty, flashes through the Oric's patterns and
-then stays put as an obstacle, 6 blocks square, so the arena slowly fills up. How often depends on
-the [pace](#the-pace). When a cycle crashes, everything stops
-for a moment, the bike goes up in a blast, its trail burns out, the arena flashes and shakes, sparks fly out and clear
-the blocks they cross, and then a new round starts in a fresh arena. If it was player 2 that crashed, the view cuts
-across to show it.
+Hold boost to go faster, for as long as [the bar](#boost) lasts. Every so often a bonus block appears somewhere empty,
+flashes through the Oric's patterns and then stays put as an obstacle, 6 blocks square, so the arena slowly fills up.
+How often depends on the [pace](#the-pace). When a cycle crashes, everything stops for a moment, the bike goes up in a
+blast, its trail burns out, the arena flashes and shakes, sparks fly out and clear the blocks they cross, and then a
+new round starts in a fresh arena. If it was player 2 that crashed, the view cuts across to show it.
 
 Each cycle is a little bike, yellow or cyan to match its trail, seen from the side when it's heading left or right
 and from above when it's heading up or down. The bike's nose is the block that counts. You crash when the nose rides
 into something, never because the bike's picture overlaps a trail beside it.
 
 The bike drawings are in [Graphics](GRAPHICS.md#the-cycles).
+
+### Boost
+
+From 0.15.0 boost runs out. The bar under your lives is what's left, and it drains whilst you hold boost and refills
+whilst you don't. Each round starts with a full one.
+
+| What                       | How much                                       |
+|:---------------------------|:-----------------------------------------------|
+| A full bar                 | 64 blocks of boosting, a quarter of the arena  |
+| Refilling from empty       | 4 times as long to refill as it takes to use   |
+| At 100 pixels a second     | About 2 seconds to use, 5 to refill            |
+| At 160 pixels a second     | About 1.2 seconds to use, 3 to refill          |
+
+If you use it all, boost cuts out and won't come back until you let go of the button. You can use what's there at any
+time and don't have to wait for a full bar. In a two-player arena 64 blocks is nearly the whole way across.
 
 ### The Pace
 
@@ -185,17 +199,18 @@ The four rows under the arena stay put while it scrolls.
 
 | Where  | Shows                                           |
 |:-------|:------------------------------------------------|
-| Left   | Player 1's name, score and lives                |
+| Left   | Player 1's name, score, lives and boost         |
 | Next   | `TIME` for the round                            |
 | Middle | The map of the whole arena, with one player     |
-| Right  | Player 2's name, score and lives                |
+| Right  | Player 2's name, score, lives and boost         |
 
 The map is the arena at one pixel to four blocks, drawn in the round's wall colour. It shows the walls and their
 wedges, both trails as they're laid, and the bonus blocks as they land, so you can see where the arena is filling up.
 Player 1 is a flashing yellow dot and player 2 a flashing cyan one. Both trails are in the one colour, because a
 character on the text screen can only have one.
 
-Each life is a small cycle icon, five to start with. Player 1's run from the left and player 2's from the right.
+Each life is a small cycle icon, five to start with. Player 1's run from the left and player 2's from the right. The bar
+under them is boost, and it runs down toward the outside edge of the screen.
 
 ---
 
@@ -208,8 +223,8 @@ When the way is clear it comes after you. If you're further away to its side tha
 behind it, it turns across toward you, as long as there's room there. It does that once every 12 blocks at most, so
 there's a moment after each turn when you know where it's going.
 
-It boosts whenever you're 30 or more blocks away, up and down or across, and drops back to normal speed when it's
-close.
+It has a boost bar like yours. If you're 30 or more blocks away, up and down or across, and its bar is at least three
+quarters full, it boosts until it's close or the bar runs out. You can see when it has none left.
 
 It can still be beaten. It judges room by looking along three lines and doesn't count the space, so it can be led into
 a pocket that looks open from the way in. It doesn't work out where you're heading either, only where you are.

@@ -258,7 +258,7 @@ it could go, each one independent of the others.
 | Derez             | A crashed cycle's trail is wiped from the arena  |
 | Pick-ups          | Replace bonus blocks: speed, shield, score       |
 | Moving objects    | Baddies roaming the arena, to be dodged          |
-| Boost energy      | Boost drains a bar and recharges                 |
+| Boost energy      | Done in 0.15.0                                   |
 | Smarter computer  | Done in 0.13.0                                   |
 | Options           | Speed, volume, music, controls, PAL/NTSC shown   |
 | Hi-scores on disk | Done in 0.12.0                                   |
@@ -287,7 +287,7 @@ round it without any new code. The other way is to compare positions each tick, 
 teaching the computer player about them separately.
 
 Sprites 4 to 7 are free outside a crash, which gives up to four baddies in view before anything has to be shared.
-They'd need their blocks kept off the pane's map, or shown on it as dots of their own. The program has about 2,500
+They'd need their blocks kept off the pane's map, or shown on it as dots of their own. The program has about 2,200
 bytes left and the game loop is already near what the C64 can run at the top pace, so how many there are and how
 often they move has to be measured.
 
@@ -316,7 +316,7 @@ later. Several computer cycles, pick-ups and derez aren't started.
 
 The program was nearly full by then: about 70 bytes were left below `$4000` at 0.8.0, and about 190 once the glow came
 out in 0.8.2. Moving the intro picture's data to the RAM at `$A000` in 0.10.0 made the room for the menu, and there's
-about 2,500 bytes free at 0.14.0.
+about 2,200 bytes free at 0.15.0.
 
 ### The Pace As Built
 
@@ -358,6 +358,26 @@ half the difference.
 
 How hard it is for a person is still to find out. If it's too much, how often it can turn toward you (`HUNT_WAIT`) and
 how far it can see (`RAY_MAX`) are the two numbers to change, and they could come from the round or the PACE setting.
+
+### Boost Energy As Built
+
+I chose this as the next rule on 23-12-2026. Boost used to be free, so there was no reason to let go of it except in a
+tight spot. From 0.15.0 it drains a bar in the pane, which refills four times slower than it goes.
+
+The energy is counted in frames of the game loop, and the loop runs quicker as the pace goes up. That makes a full bar
+the same distance at any pace, 64 blocks, and it's why it lasts less time in the later rounds. The size is `BOOST_MAX`
+in `hw.inc`. If it can still be boosted when the energy trickles back, a held button gives a stutter of single frames,
+so once it's empty the button has to be let go.
+
+The computer starts a boost at three quarters of a bar. Against the Oric's computer with the same bar it won 89 rounds
+out of 105, much as it did when boost was free.
+
+The bar moves one character at a time. Drawing all of it at each step made a noticeable difference to how many frames
+overran. With the computer riding both cycles at the top pace on NTSC it's now about 4.2% of frames, up from 2.5%
+when they boosted nearly all the time, because the loop runs more often when nobody's boosting. With no boost at all
+it's 3.7%. PAL has longer frames and comes out at about 1.5%.
+
+How it feels is still to find out, and so is whether 64 blocks is the right size.
 
 ---
 
@@ -547,8 +567,8 @@ characters are still one colour each, so both trails are in the wall colour and 
 
 The same release did the rest of what Phase 5 could do without new rules. Lives are a row of icons. A round had a
 palette of its wall colour and the glow's two colours until the glow came out in 0.8.2, so it's the wall colour alone
-again. Three things from the proposal are left: a custom font, boost bars, and raster colour bars. Boost bars need a
-boost that runs out, which is a rule change for [open question 5](UNRESOLVED.md). Colour bars behind the pane aren't
+again. Three things from the proposal are left: a custom font, boost bars, and raster colour bars. Boost bars
+needed a boost that runs out, and both came [in 0.15.0](#boost-energy-as-built). Colour bars behind the pane aren't
 possible while its background has to stay black, though its text could be coloured row by row.
 
 The pane also stays on screen between rounds now. It used to blank with the arena while each new round was built.
@@ -762,4 +782,4 @@ fit inside the frame.
 
 The rest aren't built. A heading in big letters needs its own characters drawn by `scripts/make_logo.py`, and there
 are about 65 free font codes left for it. The fanfare needs the music player to take a second tune. The program has
-about 2,500 bytes left.
+about 2,200 bytes left.

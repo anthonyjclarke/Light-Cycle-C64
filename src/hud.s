@@ -10,13 +10,16 @@
 ;    PLAYER 1  TIME  mmmmmmmm       COMPUTER    row 20
 ;    00000000 00000  mmmmmmmm       00000000    row 21
 ;    *****           mmmmmmmm          *****    row 22
-;                    mmmmmmmm                   row 23
+;    bbbbbbbb        mmmmmmmm       bbbbbbbb    row 23
 ;
 ; The m's are a map of the whole arena, 64 x 32 pixels at one pixel to four
 ; blocks, in the round's wall colour. Its 32 characters are a small bitmap
 ; (RADAR_CHARS) that plot.s lights a pixel of for every block set, so it
 ; shows the walls, the wedges, both trails and the bonus blocks. The two
 ; cycles' dots are sprites, placed by scroll.s.
+;
+; The b's are each player's boost. Player 1's runs down toward the left
+; and player 2's toward the right.
 ;
 ; Player 1 is yellow and player 2 cyan, as their trails are. Each * is a
 ; life, a small cycle defined into a spare font character by
@@ -28,9 +31,11 @@
 
         .import WaitTicks
         .import ScoreP1, ScoreP2, TimeDigits, LivesP1, LivesP2
-        .import ArenaWall
+        .import ArenaWall, BoostLeft
+        .export ShowBoost, StepBoost
         .export DefineHudGlyphs, DrawHud, HudRound, ShowTime, ShowScore, ShowLives, FlashWinner
 
+BAR_CODE        = $E7                   ; the boost bar's eight characters, after the menu's trail pieces
 GLYPH_BIKE      = $1E                   ; screen code replaced by the life icon
 MAX_LIVES       = 5
 ROW0            = TEXT_SCREEN + PANE_ROW * 40           ; names, TIME
@@ -46,19 +51,41 @@ P2_COL          = 31
 TIME_COL        = 11                    ; the label; the digits start a column to its left
 NAME_LEN        = 8
 SCORE_LEN       = 8
+BAR_LEN         = 8                     ; characters, four steps to each
 TIME_SHOWN      = 5                     ; last five of TIME's eight digits
 FLASHES         = 25                    ; Oric DecideWinner: 25 toggles, ends reversed
 FLASH_FRAMES    = 5                     ; Oric FlashDelay ~0.1 s
 
         .segment "CODE"
 
-; The life icon into its font character.
+; The life icon and the boost bar into their font characters. A piece of
+; bar is five lines of its fill over a line that's always there.
 DefineHudGlyphs:
         ldx     #7
 @copy:  lda     LifeGlyph,x
         sta     CHARSET + GLYPH_BIKE * 8,x
         dex
         bpl     @copy
+        ldx     #0
+        ldy     #0
+@bar:   lda     #0
+        jsr     @line
+        lda     #5
+        sta     HudCount
+@fill:  lda     BarFill,y
+        jsr     @line
+        dec     HudCount
+        bne     @fill
+        lda     #$FF
+        jsr     @line
+        lda     #0
+        jsr     @line
+        iny
+        cpy     #8
+        bne     @bar
+        rts
+@line:  sta     CHARSET + BAR_CODE * 8,x
+        inx
         rts
 
 ; The whole pane: cleared, coloured, labels, icons and every value.
@@ -101,6 +128,14 @@ DrawHud:
         sta     ROW3 + RADAR_COL,x
         dex
         bpl     @map
+
+        ldx     #BAR_LEN - 1
+@boost: lda     #COL_YELLOW
+        sta     INK3 + P1_COL,x
+        lda     #COL_CYAN
+        sta     INK3 + P2_COL,x
+        dex
+        bpl     @boost
 
         ldx     #MAX_LIVES - 1
 @lives: lda     #COL_YELLOW
@@ -195,6 +230,73 @@ ShowLives:
         bne     @l2
         rts
 
+; X = player: move their boost bar the one step it has just changed by,
+; down if they're boosting and up if they aren't. A step only ever changes
+; one character, and this runs often enough for that to matter.
+StepBoost:
+        lda     BoostLeft,x
+        lsr     a
+        lsr     a                       ; steps left, 0-32
+        ldy     zSlowP1,x
+        beq     :+
+        sec                             ; going up: the character the last step is in
+        sbc     #1
+:       pha
+        lsr     a
+        lsr     a
+        sta     HudCount                ; which character, counted from the outside
+        pla
+        and     #$03
+        cpy     #1
+        adc     #0                      ; and its steps: one more if it's going up
+        tay
+        txa
+        bne     @p2
+        ldx     HudCount
+        lda     BarLeft,y
+        sta     ROW3 + P1_COL,x
+        rts
+@p2:    lda     #BAR_LEN - 1
+        sec
+        sbc     HudCount
+        tax
+        lda     BarRight,y
+        sta     ROW3 + P2_COL,x
+        rts
+
+; X = player: their whole boost bar, a step for every four units left.
+ShowBoost:
+        lda     BoostLeft,x
+        lsr     a
+        lsr     a
+        sta     HudCount
+        txa
+        bne     @p2
+        tax
+@cell1: jsr     @take
+        lda     BarLeft,y
+        sta     ROW3 + P1_COL,x
+        inx
+        cpx     #BAR_LEN
+        bne     @cell1
+        rts
+@p2:    ldx     #BAR_LEN - 1
+@cell2: jsr     @take
+        lda     BarRight,y
+        sta     ROW3 + P2_COL,x
+        dex
+        bpl     @cell2
+        rts
+@take:  ldy     #4                      ; Y = this cell's steps, 0 to 4, off HudCount
+        lda     HudCount
+        sec
+        sbc     #4
+        bcs     :+
+        ldy     HudCount
+        lda     #0
+:       sta     HudCount
+        rts
+
 ; A = winner (0/1): toggle their name between normal and reverse 25
 ; times, as the Oric did; it stays reversed.
 FlashWinner:
@@ -249,6 +351,9 @@ Names:          .byte   "PLAYER 1"
                 .byte   "PLAYER 2"
                 .byte   "COMPUTER"
 TextTime:       .byte   "TIME"
+BarFill:        .byte   $00, $C0, $F0, $FC, $FF, $03, $0F, $3F  ; empty, from the left, full, from the right
+BarLeft:        .byte   BAR_CODE, BAR_CODE + 1, BAR_CODE + 2, BAR_CODE + 3, BAR_CODE + 4
+BarRight:       .byte   BAR_CODE, BAR_CODE + 5, BAR_CODE + 6, BAR_CODE + 7, BAR_CODE + 4
 LifeGlyph:      .byte   %00000000       ; a cycle from the side, seven pixels wide so that
                 .byte   %00111000       ; a row of them has gaps
                 .byte   %01111100

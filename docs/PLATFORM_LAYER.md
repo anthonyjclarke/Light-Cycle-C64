@@ -82,7 +82,7 @@ puts the map's 32 characters at `RADAR_COL` and `HudRound` colours them each rou
 |:--------------|:-----------------------------------------------------------|
 | `$4000–$43FF` | Sprite shapes: 0 and 2 the bikes, 1 the map dot, 3 a shard |
 | `$4400–$47FF` | Text screen; rows 20–23 are the pane                       |
-| `$4800–$4FFF` | Font; life icon at `$1E`, the map's bitmap at `$C0–$DF`    |
+| `$4800–$4FFF` | Font; life icon `$1E`, map `$C0–$DF`, boost bar `$E7–$EE`  |
 | `$5000–$57FF` | Block characters                                           |
 | `$5800–$5BFF` | Arena screen A                                             |
 | `$5C00–$5FFF` | Arena screen B, and the intro picture's screen colours     |

@@ -1,7 +1,7 @@
 # Graphics
 
 Everything the Remix draws: what each piece is, where its data comes from, which colours it uses and where it sits
-in memory. This is how things stand at 0.14.0. The plan for what the graphics should become is in
+in memory. This is how things stand at 0.15.0. The plan for what the graphics should become is in
 [the Remix plan](REMIX_PLAN.md), and the routines are in [the platform layer](PLATFORM_LAYER.md).
 
 None of this is final artwork. The bikes, the logo and the wall studs were drawn as text in Python scripts while the
@@ -114,7 +114,7 @@ register, which is why the whole trail goes at once. The pane neither flashes no
 
 ## The Pane
 
-The pane is four rows of ordinary hires text under the arena: names, scores, the round's time, lives and the map.
+The pane is four rows of ordinary hires text under the arena: names, scores, the round's time, lives, boost and the map.
 
 | Piece            | Characters | Notes                              |
 |:-----------------|:-----------|:-----------------------------------|
@@ -122,6 +122,7 @@ The pane is four rows of ordinary hires text under the arena: names, scores, the
 | Life icon        | `$1E`      | A small cycle, one for each life   |
 | Reversed letters | `$80–$BF`  | The winner's name flashing         |
 | The map          | `$C0–$DF`  | 8 by 4 characters, 64 by 32 pixels |
+| Boost bars       | `$E7–$EE`  | 8 characters each, 4 steps to each |
 
 The map is a bitmap made of 32 characters, and a pixel in it is lit whenever a block is set. The two riders' dots
 are sprites 2 and 3, because a character can only hold one colour and two dots can land in the same one.

@@ -15,13 +15,19 @@
 ; cycle moves a pixel on every frame while boosting and on every other
 ; frame otherwise. Both trails are solid; the Oric's dotted trail for
 ; player 2 told the two apart, which colour does now.
+;
+; Boost runs on energy. It drains a unit for every frame of boosting and
+; comes back a unit every fourth frame without, so a full bar is the same
+; distance at any pace: BOOST_MAX / 2 blocks. When it runs out boost stops
+; until the button has been let go. Each round starts with a full bar.
 
         .include "hw.inc"
         .include "zp.inc"
 
         .import PixelSet, PlotTrail
         .import ReadKeysP1, ReadKeysP2, ComputerAI, AIBoost
-        .export MovePlayer
+        .import ShowBoost, StepBoost
+        .export MovePlayer, FillBoost, BoostLeft
 
 BLOCK_PIXELS    = 4
 MOVE_PIXELS     = 2                     ; a move: the Oric's was 1 pixel, too slow on a scrolling arena
@@ -52,15 +58,8 @@ MovePlayer:
         lda     #$00                    ; boost every frame; steering waits for the block
         sta     zInput
         jsr     AIBoost
-@input: ldx     zPlayer
-        lda     zInput
-        and     #IN_BOOST
-        lsr     a
-        lsr     a
-        lsr     a
-        lsr     a
-        eor     #$01
-        sta     zSlowP1,x               ; 0 while boosting
+@input: jsr     UseBoost
+        ldx     zPlayer
         lda     zFrame
         and     zSlowP1,x               ; normal speed: move on even frames only
         beq     @move
@@ -118,9 +117,65 @@ MovePlayer:
         sta     zPlotState
         jmp     PlotTrail
 
+; Boost for the current cycle if it's asked for and there's some left.
+; Sets zSlowP1,x: 0 while boosting, 1 otherwise.
+UseBoost:
+        ldx     zPlayer
+        ldy     #1
+        lda     zInput
+        and     #IN_BOOST
+        beq     @free
+        lda     BoostSpent,x
+        bne     @refill                 ; ran out, and the button's still held
+        lda     BoostLeft,x
+        beq     @out
+        dec     BoostLeft,x
+        dey
+        beq     @bar
+@out:   lda     #1
+@free:  sta     BoostSpent,x
+@refill:
+        lda     zFrame
+        and     #$03
+        bne     @same
+        lda     BoostLeft,x
+        cmp     #BOOST_MAX
+        bcs     @same
+        inc     BoostLeft,x
+@bar:   lda     BoostLeft,x             ; it's changed. The bar has a step for every four units
+        and     #$03
+        bne     @same
+        tya
+        sta     zSlowP1,x
+        jmp     StepBoost
+@same:  tya
+        sta     zSlowP1,x
+        rts
+
+; Full bars for both, for a new round.
+FillBoost:
+        ldx     #1
+@fill:  lda     #BOOST_MAX
+        sta     BoostLeft,x
+        lda     #0
+        sta     BoostSpent,x
+        txa
+        pha
+        jsr     ShowBoost
+        pla
+        tax
+        dex
+        bpl     @fill
+        rts
+
         .segment "RODATA"
 
 AiBit:          .byte   %01, %10
 ; The direction opposite each single direction; 0 for none or several.
 Opposite:       .byte   0, IN_LEFT, IN_RIGHT, 0, IN_UP, 0, 0, 0
                 .byte   IN_DOWN, 0, 0, 0, 0, 0, 0, 0
+
+        .segment "BSS"
+
+BoostLeft:      .res 2                  ; each player's energy, 0 to BOOST_MAX
+BoostSpent:     .res 2                  ; not 0 if it ran out and boost is still held

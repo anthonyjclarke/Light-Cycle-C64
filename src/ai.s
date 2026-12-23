@@ -20,9 +20,11 @@
         .include "zp.inc"
 
         .import PixelSet, MapRowLo, MapRowHi
+        .import BoostLeft
         .export ComputerAI, AIBoost
 
 AI_BOOST_RANGE  = $1E                   ; boost while 30+ blocks away on either axis
+AI_BOOST_READY  = BOOST_MAX * 3 / 4     ; the energy it waits for before it boosts again
 LOOK            = 3                     ; blocks it looks ahead
 RAY_MAX         = 16                    ; characters it measures each way
 HUNT_WAIT       = 12                    ; blocks between turns toward the other cycle
@@ -374,8 +376,16 @@ DistY:
 :       rts
 
 ; Boost while 30+ blocks from the other cycle on either axis: sets
-; IN_BOOST in zInput.
+; IN_BOOST in zInput. It starts with a good part of a bar and then keeps
+; going until it's close or the bar's empty.
 AIBoost:
+        ldx     zPlayer
+        lda     zSlowP1,x
+        beq     @far                    ; boosting already
+        lda     BoostLeft,x
+        cmp     #AI_BOOST_READY
+        bcc     @off
+@far:
         jsr     DistX
         cmp     #AI_BOOST_RANGE
         bcs     @on

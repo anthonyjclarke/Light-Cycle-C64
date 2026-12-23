@@ -106,6 +106,7 @@ IN_LEFT         = $02
 IN_DOWN         = $04
 IN_UP           = $08
 IN_BOOST        = $10
+BOOST_MAX       = 128           ; a full bar of boost, in game-loop frames of boosting
 
 ; Key codes returned by GetKey / WaitKey (Oric ROM codes where the game used them)
 ; SoundMode: what a game plays. Bit 7 set = music plays, so no engines; bit 6 set = no crash noise
