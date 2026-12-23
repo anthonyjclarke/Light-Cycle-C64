@@ -48,7 +48,7 @@ The Remix column is the game as it stands now, not where it's heading.
 | Scores, lives | Status rows under the arena  | A fixed pane with a map         |
 | Sound chip    | AY-3-8912                    | SID                             |
 | Menus         | Volume, players, speed       | One menu: players, pace, sound  |
-| Hi-scores     | Eight Light Cycle Heroes     | Eight, not saved to disk yet    |
+| Hi-scores     | Eight Light Cycle Heroes     | Eight, saved to disk            |
 | Pace          | Set from the menu            | Goes up each round              |
 
 The rules, the scoring and the computer player are still the Oric's underneath.

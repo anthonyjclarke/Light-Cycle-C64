@@ -7,14 +7,17 @@
 ; M still steps the sound setting. Any other key goes back to the picture.
 ;
 ; The hi-score table is eight entries of an 8-character score and an
-; 8-character name, kept in memory only. A human winner whose score beats
-; an entry types a name.
+; 8-character name. A human winner whose score beats an entry types a name,
+; and then the table is saved to disk. It's loaded again at the start
+; (disk.s).
 
         .include "hw.inc"
         .include "zp.inc"
 
         .import ClearText, TextOn, PrintText, WaitTick, GetKey
         .import SoundMode, ScoreP1, BikeSrcLo, BikeSrcHi
+        .import LoadScores, SaveScores
+        .export HiTable, LoadHiscores
         .export Menu, MenuInit, PaceSet, InitHiscores, ShowHiscores, HiscoreEntry
 
 AI_NONE         = %00                   ; as main.s: two players
@@ -583,6 +586,16 @@ InitHiscores:
         bne     @entry
         rts
 
+; The table from disk, if there's one there. It can take a few seconds.
+LoadHiscores:
+        lda     #$20
+        ldx     #COL_GREY
+        jsr     ClearText
+        jsr     TextOn
+        ldx     #HiLoading - Lines
+        jsr     PrintLines
+        jmp     LoadScores
+
 ; The table on the text screen, with no entry picked out.
 ShowHiscores:
         lda     #$FF
@@ -650,7 +663,7 @@ DrawHiscores:
 ; After a game. A = the winner (0 or 1), or $FF if the game was abandoned.
 ; If the winner is a person and the score beats an entry, it goes into the
 ; table and the winner types a name: up to eight characters, DEL to go
-; back, RETURN to finish. Returns carry set if the table is on the screen.
+; back, RETURN to finish. Then it's saved to disk. Returns carry set if the table is on the screen.
 HiscoreEntry:
         tax
         bmi     @no
@@ -743,7 +756,14 @@ HiscoreEntry:
         jsr     PutName
         inc     NameLen
         bne     @show
-@done:  sec
+@done:  ldx     #HiSaving - Lines
+        jsr     PrintLines
+        jsr     SaveScores
+        ldx     #HiSaved - Lines
+        bcc     :+
+        ldx     #HiNotSaved - Lines
+:       jsr     PrintLines
+        sec
         rts
 
 ; A to the new entry's name, at NameLen.
@@ -833,6 +853,18 @@ HiLines:
 HiPrompt:
         textline 22, HI_COL - 3, COL_GREY, TextName
         .byte   $FF
+HiLoading:
+        textline 12, 11, COL_GREY, TextLoading
+        .byte   $FF
+HiSaving:                               ; these three print over the prompt
+        textline 22, HI_COL - 3, COL_GREY, TextSaving
+        .byte   $FF
+HiSaved:
+        textline 22, HI_COL - 3, COL_GREY, TextSaved
+        .byte   $FF
+HiNotSaved:
+        textline 22, HI_COL - 3, COL_ORANGE, TextNotSaved
+        .byte   $FF
 
 TextOne:        .byte   "  ONE PLAYER V COMPUTER", STR_END
 TextTwo:        .byte   "  TWO PLAYERS", STR_END
@@ -846,6 +878,10 @@ TextHow:        .byte   "JOYSTICK OR CURSORS, FIRE OR RETURN", STR_END
 TextStop:       .byte   "RUN/STOP ENDS A GAME", STR_END
 TextHi:         .byte   "H I - S C O R E S", STR_END
 TextName:       .byte   "TYPE YOUR NAME, THEN RETURN", STR_END
+TextLoading:    .byte   "LOADING HI-SCORES", STR_END
+TextSaving:     .byte   "SAVING TO DISK             ", STR_END
+TextSaved:      .byte   "SAVED TO DISK              ", STR_END
+TextNotSaved:   .byte   "NOT SAVED. CHECK THE DISK  ", STR_END
 
 PaceSlow:       .byte   "SLOW  ", STR_END
 PaceNormal:     .byte   "NORMAL", STR_END

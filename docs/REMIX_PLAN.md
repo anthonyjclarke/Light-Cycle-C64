@@ -261,7 +261,7 @@ it could go, each one independent of the others.
 | Boost energy      | Boost drains a bar and recharges                 |
 | Smarter computer  | Turns toward the side with more free space       |
 | Options           | Speed, volume, music, controls, PAL/NTSC shown   |
-| Hi-scores on disk | Already planned; needs the KERNAL banked in      |
+| Hi-scores on disk | Done in 0.12.0                                   |
 
 With four block states, every computer cycle shares one trail colour, as the enemies did in the arcade games. That
 also means derez can only wipe the computer's trails all together, or not at all.
@@ -287,7 +287,7 @@ round it without any new code. The other way is to compare positions each tick, 
 teaching the computer player about them separately.
 
 Sprites 4 to 7 are free outside a crash, which gives up to four baddies in view before anything has to be shared.
-They'd need their blocks kept off the pane's map, or shown on it as dots of their own. The program has about 3,350
+They'd need their blocks kept off the pane's map, or shown on it as dots of their own. The program has about 2,800
 bytes left and the game loop is already near what the C64 can run at the top pace, so how many there are and how
 often they move has to be measured.
 
@@ -316,7 +316,7 @@ later. Several computer cycles, pick-ups and derez aren't started.
 
 The program was nearly full by then: about 70 bytes were left below `$4000` at 0.8.0, and about 190 once the glow came
 out in 0.8.2. Moving the intro picture's data to the RAM at `$A000` in 0.10.0 made the room for the menu, and there's
-about 3,350 bytes free at 0.11.1.
+about 2,800 bytes free at 0.12.0.
 
 ### The Pace As Built
 
@@ -668,7 +668,7 @@ picture's data was the biggest single thing in it at 5,054 bytes, and it's only 
 moved to the RAM at `$A000`. The file carries it from `$4000` and the game copies it up as it starts.
 
 I chose three things on 22-12-2026: one menu screen with a cursor, a pace setting as the only new option, and a
-hi-score table with names that's kept in memory for now.
+hi-score table with names, kept in memory to begin with.
 
 The menu replaces the instructions screen and keeps the controls on it. The pace setting starts a game two levels
 lower or higher on the same ladder of speeds, so every game still ends up at 160 pixels a second. The table is eight
@@ -695,10 +695,21 @@ the banded logo, the grid dots, and the bikes riding round to draw the frame. D'
 
 ![D: the logo over a grid running to the horizon, bikes crossing it](mockups/menu-d-picture-top.png)
 
-Still to do in this phase: saving the table to disk, which needs the KERNAL banked in for the save and the load, and
-a custom font for the menu's text. Volume, starting arena and lives aren't on the menu. I've checked the menu and
-the name entry with a scripted test build, since headless VICE can't press keys, and I've since
-started games from the menu by hand.
+Still to do in this phase: a custom font for the menu's text. Volume, starting arena and lives aren't on the menu.
+I've checked the menu and the name entry with a scripted test build, since headless VICE can't press keys, and I've
+since started games from the menu by hand.
+
+### Saving the Table
+
+From 0.12.0 the table is saved to disk and loaded at the start (`src/disk.s`). It takes about 550 bytes of the program,
+messages included.
+
+The save scratches the old file and writes a new one, which is the simplest way. If the power goes in between, the
+file is lost. The safer way is to write under a second name, scratch the old one and rename, and it's worth doing if
+that ever matters. The drive has a save-and-replace command too, but it has a well-known bug that can damage a disk.
+
+I've checked it in VICE on an emulated 1541: saving, replacing and loading on PAL and NTSC, from drive 8 and drive 9,
+and with no drive, no disk, a protected disk, a full disk and a damaged file. It hasn't been on a real drive.
 
 ### Proposed: Dressing the Hi-Score Table
 
@@ -718,6 +729,6 @@ now looks as bland as the menu did.
 
 The frame, the dots, the colours and the glint reuse what the menu already has, so they cost little. A heading in big
 letters needs its own characters drawn by `scripts/make_logo.py`, and there are about 65 free font codes left for it.
-The fanfare needs the music player to take a second tune. The program has about 3,350 bytes left.
+The fanfare needs the music player to take a second tune. The program has about 2,800 bytes left.
 
 Still to decide: which of these, and whether the table should match the menu or have a look of its own.

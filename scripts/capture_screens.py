@@ -32,7 +32,8 @@ def capture(name, cycles, out):
     target = os.path.join(out, name + '.png')
     if os.path.exists(target):
         os.remove(target)
-    subprocess.run(['x64sc', '-default', '-console', '-warp', '-sounddev', 'dummy', '+autostart-delay-random',
+    # No drive, so the hi-score table is always the default one.
+    subprocess.run(['x64sc', '-default', '-drive8type', '0', '-console', '-warp', '-sounddev', 'dummy', '+autostart-delay-random',
                     '-limitcycles', str(cycles), '-exitscreenshot', target,
                     '-autostartprgmode', '1', '-autostart', PRG],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)

@@ -24,7 +24,8 @@
         .import InitScroll, ArenaOff
         .import MusicInit, MusicStop, SoundMode, ArenaNo
         .import ScoreP1
-        .import Menu, MenuInit, PaceSet, InitHiscores, ShowHiscores, HiscoreEntry
+        .import Menu, MenuInit, PaceSet, InitHiscores, LoadHiscores, ShowHiscores, HiscoreEntry
+        .import DiskDevice
         .export Start
 
 DEFAULT_VOLUME  = 10
@@ -43,6 +44,13 @@ MENU_BACK       = %01                   ; from Menu: back to the picture
 
 Start:
         sei
+        ldx     $BA                     ; the drive the game came from, for the hi-score table: 8 to 15,
+        cpx     #8                      ; or 8 if it was a tape or nothing
+        bcc     :+
+        cpx     #16
+        bcc     :++
+:       ldx     #8
+:       stx     DiskDevice
         lda     #<__HIGH_LOAD__         ; the data for $A000 loaded at $4000: move it up, in whole
         sta     zPtr                    ; pages, before the video memory goes there. The ROM is
         lda     #>__HIGH_LOAD__         ; still banked in, and writes go to the RAM under it.
@@ -71,6 +79,7 @@ Start:
         jsr     DefineHudGlyphs
         jsr     InitScroll
         jsr     InitHiscores
+        jsr     LoadHiscores
         jsr     MenuInit
         lda     #SOUND_BOTH
         sta     SoundMode

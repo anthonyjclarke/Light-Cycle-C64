@@ -2,6 +2,24 @@
 
 ---
 
+## [0.12.0] 23-12-2026 – Hi-scores saved to disk
+
+### Added
+
+- The hi-score table is saved to disk after a name is typed and loaded again when the game starts. It's a file called
+  `LC SCORES` on the drive the game loaded from, or drive 8 if it didn't come from a disk.
+- The table says SAVED TO DISK, or NOT SAVED. CHECK THE DISK if there's no drive or no disk, or it's write-protected
+  or full. The game carries on either way.
+- `make run` starts VICE with `build/scores.d64` in drive 8, a blank disk made the first time, so scores last from one
+  run to the next.
+
+### Changed
+
+- The game shows LOADING HI-SCORES for a moment before the intro picture.
+- `make shots` runs with no disk drive, so the table in the pictures is always the default one.
+
+---
+
 ## [0.11.1] 23-12-2026 – Bonus blocks by level, and the trail stays behind
 
 ### Added

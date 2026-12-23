@@ -1,6 +1,6 @@
 # Light Cycle C64 Remix
 
-![Release v0.11.1](docs/images/badges/release.svg)
+![Release v0.12.0](docs/images/badges/release.svg)
 ![Platform Commodore 64](docs/images/badges/platform.svg)
 ![Video PAL and NTSC](docs/images/badges/video.svg)
 ![Toolchain cc65](docs/images/badges/toolchain.svg)
@@ -46,7 +46,7 @@ one screen, so both of you can see everything. It runs on PAL and NTSC from the 
 
 Underneath, the rules are still the Oric's. The pace is the remix's own and goes up each round. The cycles are
 sprites with a sprite blast when one crashes, the rounds go through five arenas, and there's a menu with a hi-score
-table that isn't saved to disk yet. The music hook is in, playing a short placeholder tune, and the menu sets the
+table that's saved to disk. The music hook is in, playing a short placeholder tune, and the menu sets the
 pace and what a game plays: music and effects, music only or effects only. None of the artwork or sound is final.
 I've played it on the keyboard and the sound is fine. The joysticks are still to check.
 

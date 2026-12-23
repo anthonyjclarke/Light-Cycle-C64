@@ -3,6 +3,7 @@
 ; CPU port
 CPU_PORT        = $01
 MEM_IO_ONLY     = $35           ; RAM everywhere except I/O at $D000 (no BASIC/KERNAL)
+MEM_KERNAL      = $36           ; as MEM_IO_ONLY with the KERNAL at $E000 (disk.s)
 MEM_CHARROM     = $33           ; character ROM at $D000 (for copying the font)
 
 ; Hardware vectors (RAM under the KERNAL while MEM_IO_ONLY)

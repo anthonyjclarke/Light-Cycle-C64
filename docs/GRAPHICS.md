@@ -1,7 +1,7 @@
 # Graphics
 
 Everything the Remix draws: what each piece is, where its data comes from, which colours it uses and where it sits
-in memory. This is how things stand at 0.11.1. The plan for what the graphics should become is in
+in memory. This is how things stand at 0.12.0. The plan for what the graphics should become is in
 [the Remix plan](REMIX_PLAN.md), and the routines are in [the platform layer](PLATFORM_LAYER.md).
 
 None of this is final artwork. The bikes, the logo and the wall studs were drawn as text in Python scripts while the

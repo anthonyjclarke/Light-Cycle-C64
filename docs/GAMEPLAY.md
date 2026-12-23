@@ -1,6 +1,6 @@
 # How to Play
 
-This is how *Light Cycle C64 Remix* plays at 0.11.1, part way through Phases 2 to 7. The game underneath is still my
+This is how *Light Cycle C64 Remix* plays at 0.12.0, part way through Phases 2 to 7. The game underneath is still my
 Oric one: the same rounds, lives, scoring and computer player. What's new is where it happens, a scrolling arena
 several screens across. I've played it by hand in VICE, on the keyboard, and the sound is fine. The joysticks are
 still to check.
@@ -61,7 +61,17 @@ The table holds eight scores, and it comes up after every game that's played out
 score that beats one of them, the new score is in yellow and the winner types a name: up to eight characters, DEL to
 go back, RETURN to finish. The computer never goes on the table, and nor does a game ended with RUN/STOP.
 
-The table is kept in memory, so it's lost when the C64 is switched off. Saving it to disk is still to do.
+Then the table is saved to disk, as a file called `LC SCORES` on the drive the game loaded from, and it's loaded again
+the next time the game starts. If the game didn't come from a disk it uses drive 8. A line under the table says
+whether it worked:
+
+| Message                    | What it means                                          |
+|:---------------------------|:-------------------------------------------------------|
+| SAVED TO DISK              | It's on the disk                                       |
+| NOT SAVED. CHECK THE DISK  | No drive, no disk, or the disk is protected or full    |
+
+When it isn't saved the scores are still in memory and stay until the C64 is switched off, and the next name typed
+saves the whole table. The music stops whilst the disk is working.
 
 ---
 
