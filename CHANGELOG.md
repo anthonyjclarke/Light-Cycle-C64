@@ -2,14 +2,79 @@
 
 ---
 
+## [0.11.1] 23-12-2026 – Bonus blocks by level, and the trail stays behind
+
+### Added
+
+- A handbook chapter, `docs/ARENAS.md`, with a plan of all ten arenas, how a layout is built and how to add one.
+- `scripts/make_arena_pictures.py` and `make arenas`, which draw those plans from the walls in `src/arena.s`.
+
+### Changed
+
+- Bonus blocks depend on the pace. At the slowest there's about 14 seconds between one and the next, and the wait gets
+  shorter with each step up to about 1.6 seconds at 160 pixels a second. Before, it was the Oric's 255 frames at every
+  pace, which was 3.6 seconds in a slow first round.
+- The front of the side-view bike is filled in at trail height. It had a see-through corner that the trail showed
+  through.
+
+### Fixed
+
+- The trail showed in front of the bike. A new trail block went on the screen straight away and the bike only moved up
+  to it on the next frame. The trail is now drawn once the bike has moved. Crashes are unaffected.
+- When a bike turned, its new picture appeared a frame before it was in the right place.
+- A bonus block that was still flashing when a round ended carried on into the next round's arena.
+- A sweep through all the docs for anything out of date. The Oric comparison still had the menus and hi-scores as not
+  in yet, answered questions were still listed as open, and the plan described some finished work as still to do.
+
+---
+
+## [0.11.0] 23-12-2026 – One-screen arenas for two players
+
+### Added
+
+- A two-player game is played in arenas the size of the screen, so both cycles are always in view. The arena is
+  76×38 blocks with a wall two blocks thick, which leaves 72×34 to ride in. The view doesn't scroll.
+- Five of them in a set order, after the big arenas' ideas: Open, Pillars, Bars, Gates and Corners.
+- A `TEST_DUEL` build switch that plays two-player games from a script of turns, since headless VICE can't press keys.
+
+### Changed
+
+- With two players the pane has no map and no dots on it, because the whole arena is on the screen.
+- With two players the cycles start 8 blocks in from the arena's edges, and bonus blocks only appear inside it.
+
+One-player games and the demo are unchanged.
+
+---
+
+## [0.10.1] 22-12-2026 – A glint on the logo
+
+### Added
+
+- A white glint crosses the LIGHT CYCLE logo on the menu every 4 seconds, two characters wide.
+- Two handbook chapters, `docs/GRAPHICS.md` and `docs/SOUND.md`: every picture and sound in the game, where its data
+  comes from and the numbers behind it. The other projects' pages have a player for each sound and a way out to
+  CharPad and SpritePad; these don't yet.
+
+### Changed
+
+- The handbook read as repetitive, so each thing now has one home. The chapters run the game as it is (README, How to
+  Play, Graphics, Sound), then the plan and how it's built. The README lost its controls table, phase table and
+  closing Oric section to the chapters that follow it, and the plan lost the tables and pictures that Graphics, Sound
+  and How to Play already have. The plan's Phase 7 section moved to the end, after the earlier phases.
+- The plan has two more proposals, neither built: moving objects to avoid, and dressing up the hi-score table.
+- The README's "Where It's Up To" said the pace was still the Oric's and the bikes a first drawing. Brought up to date.
+- `docs/PLATFORM_LAYER.md` said `GetKey` returns 0 for no key. It returns with the Z flag set.
+
+---
+
 ## [0.10.0] 22-12-2026 – Phase 7: the menu and the hi-score table
 
 ### Added
 
-- A menu in place of the instructions screen (`src/menu.s`). A cursor moves up and down four rows: one player
-  against the computer, two players, PACE and SOUND. Fire or RETURN starts a game or steps a setting, and left and
-  right change a setting. The cursor keys and the joystick in port 2 both work it. On the menu, `1`, SPACE, `2` and `M` still do
-  what they did.
+- A menu in place of the instructions screen (`src/menu.s`). A cursor moves up and down four rows: one player against
+  the computer, two players, PACE and SOUND. Fire or RETURN starts a game or steps a setting, and left and right
+  change a setting. The cursor keys and the joystick in port 2 both work it. On the menu, `1`, SPACE, `2` and `M`
+  still do what they did.
 - The menu's look, which is mock-up C with D's logo: LIGHT CYCLE in big letters banded white, yellow, orange and
   red, the arena's grid dots behind the text, and the two bike sprites riding round the menu so that their trails
   draw its frame. Yellow takes the top and the right, cyan the bottom and the left. The finished frame stays for

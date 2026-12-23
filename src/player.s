@@ -19,7 +19,7 @@
         .include "hw.inc"
         .include "zp.inc"
 
-        .import PixelSet, PlotXY
+        .import PixelSet, PlotTrail
         .import ReadKeysP1, ReadKeysP2, ComputerAI, AIBoost
         .export MovePlayer
 
@@ -116,7 +116,7 @@ MovePlayer:
         clc
         adc     #BLOCK_P1
         sta     zPlotState
-        jmp     PlotXY
+        jmp     PlotTrail
 
         .segment "RODATA"
 

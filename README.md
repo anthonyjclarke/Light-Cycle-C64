@@ -1,6 +1,6 @@
 # Light Cycle C64 Remix
 
-![Release v0.10.0](docs/images/badges/release.svg)
+![Release v0.11.1](docs/images/badges/release.svg)
 ![Platform Commodore 64](docs/images/badges/platform.svg)
 ![Video PAL and NTSC](docs/images/badges/video.svg)
 ![Toolchain cc65](docs/images/badges/toolchain.svg)
@@ -9,7 +9,7 @@
 
 ![The intro picture, carried over from the faithful version](docs/images/readme-intro.png)
 ![The demo a few seconds into a round, with the map in the pane](docs/images/readme-demo.png)
-![Later in the round: player 1 heading right, the wall and a wedge coming into view](docs/images/block-arena.png)
+![Later in the round: player 1 heading back left, with the wall and a wedge ahead](docs/images/block-arena.png)
 
 The intro picture, then the demo as it is now, in VICE: two computer players on the scrolling arena, with the scores,
 lives and a map of the whole arena in the pane underneath.
@@ -38,51 +38,30 @@ then expand the game from there. Staying faithful to the Oric is no longer a rul
 
 ## Where It's Up To
 
-Phases 0 and 1 are done and Phase 2 is part done. The game runs on the scrolling arena: the trails are built from
-4×4-pixel character blocks, the arena is 1024×512 pixels, and the view follows player 1 around it. The scores, lives
-and `TIME` sit in a fixed four-row pane under the arena, with a radar in the middle of it that shows the whole arena:
-the walls, both trails and where both cycles are. It runs on PAL and NTSC from the one build.
+Phases 0 and 1 are done and phases 2 to 7 are each part done. The game runs on the scrolling arena: the trails are
+built from 4×4-pixel character blocks, the arena is 1024×512 pixels, and the view follows player 1 around it. The
+scores, lives and `TIME` sit in a fixed four-row pane under the arena, with a radar in the middle of it that shows the
+whole arena: the walls, both trails and where both cycles are. Two-player games have arenas of their own that fit on
+one screen, so both of you can see everything. It runs on PAL and NTSC from the one build.
 
-Underneath, the rules and the pace are still the Oric's. The bikes are a first drawing,
-and the hi-score table isn't saved to disk yet. The music hook is in, playing a short placeholder tune, and
-the menu sets the pace and what a game plays: music and effects, music only or effects only. I've played it by
-hand once, on the keyboard: the scroll is smooth and turning on the grid feels right. The joysticks and the sound are
-still to check.
+Underneath, the rules are still the Oric's. The pace is the remix's own and goes up each round. The cycles are
+sprites with a sprite blast when one crashes, the rounds go through five arenas, and there's a menu with a hi-score
+table that isn't saved to disk yet. The music hook is in, playing a short placeholder tune, and the menu sets the
+pace and what a game plays: music and effects, music only or effects only. None of the artwork or sound is final.
+I've played it on the keyboard and the sound is fine. The joysticks are still to check.
 
-| Phase | What                                | State     |
-|:------|:------------------------------------|:----------|
-| 0     | Project set up from the frozen copy | Done      |
-| 1     | The scroll test                     | Done      |
-| 2     | The game on the block map           | Part done |
-| 3     | Bike sprites, explosion, camera     | Part done |
-| 4     | Music hook, placeholder tune        | Part done |
-| 5     | Status pane, radar, palettes        | Part done |
-| 6     | Arenas, more cycles, pick-ups       | Part done |
-| 7     | Menu, pace setting, hi-score table  | Part done |
-| 8–9   | Title, real music, release          | Proposed  |
-
-One thing is holding up the rest of Phase 2, and it's mine to decide: how two players share a scrolling arena.
-It's question 8 in the [open questions](docs/UNRESOLVED.md). The
-[remix plan](docs/REMIX_PLAN.md) has every phase, the decisions and the options I weighed up, and the
+What I haven't settled is in the [open questions](docs/UNRESOLVED.md). The
+[remix plan](docs/REMIX_PLAN.md) has every phase and its state, the decisions and the options I weighed up, and the
 [handbook](docs/LIGHT_CYCLE_C64.html) collects all of the docs in one HTML file that opens offline.
 
 ---
 
-## Controls
+## Playing It
 
-| Control | Player 1 | Player 2      |
-|:--------|:---------|:--------------|
-| Up      | `2`      | `@`           |
-| Down    | `A`      | Right `SHIFT` |
-| Left    | `W`      | `:`           |
-| Right   | `E`      | `;`           |
-| Boost   | `R`      | `L`           |
-| Stick   | Port 2   | Port 1        |
-
-Fire on the joystick is boost. Any key on the intro picture brings up the menu. On the menu, `1`, SPACE or fire starts a game
-against the computer and `2` starts a two-player game. RUN/STOP ends a game. The volume is fixed at 10 until
-the menus are in, each round is quicker than the last up to the fifth, and in a two-player game the view stays with player 1 for now. [How to
-Play](docs/GAMEPLAY.md) has the rules, the scoring and what the pane shows.
+Any key on the intro picture brings up the menu, where `1`, SPACE or fire starts a game against the computer and `2`
+starts a two-player game. Player 1 steers with `2`, `A`, `W` and `E` or a joystick in port 2, and player 2 with `@`,
+right `SHIFT`, `:` and `;` or a joystick in port 1. RUN/STOP ends a game. [How to Play](docs/GAMEPLAY.md) has all the
+controls, the rules, the scoring and what the pane shows.
 
 ---
 
@@ -125,13 +104,7 @@ make run
 | `reference/oric/` | The Oric game's source, read-only            |
 | `reference/c16/`  | The C16 version's bikes, read-only           |
 
-[Platform layer](docs/PLATFORM_LAYER.md) covers the C64 routines the game calls, and the
+[The Arenas](docs/ARENAS.md) has a plan of every layout and how they're built.
+[Graphics](docs/GRAPHICS.md) and [Sound and Music](docs/SOUND.md) list every picture and sound with the numbers
+behind them. [Platform layer](docs/PLATFORM_LAYER.md) covers the C64 routines the game calls, and the
 [changelog](CHANGELOG.md) has what changed in each version.
-
----
-
-## The Oric Original
-
-The 1983 game, the tape, its full disassembly and the faithful C64 version are in
-[Light-Cycle-Oric](https://github.com/anthonyjclarke/Light-Cycle-Oric). [The Oric Original](docs/ORIC_ORIGINAL.md)
-has a summary of it and a table of how the remix differs so far.

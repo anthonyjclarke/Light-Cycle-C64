@@ -33,6 +33,7 @@ FRAME_TOP       = 6                     ; the rows and columns the bikes' trails
 FRAME_BOTTOM    = 21
 FRAME_LEFT      = 1
 FRAME_RIGHT     = 38
+SHINE_PERIOD    = 100                   ; a glint crosses the logo every this many steps of 2 frames
 HOLD_TICKS      = 250                   ; the finished frame stays this long, then the bikes ride again
 SPRITE_PTRS     = TEXT_SCREEN + $3F8
 PACES           = 3
@@ -110,6 +111,7 @@ MenuLoop:
         sta     MenuTicks
 @tick:  jsr     WaitTick
         jsr     AnimStep
+        jsr     LogoStep
         jsr     ReadKey
         beq     @joy0                   ; no key (A isn't 0 then)
         ldx     #KEYS - 1
@@ -151,16 +153,16 @@ MenuLoop:
         lsr     a
         bcc     :+
         lda     MenuItem                ; up
-        beq     @shown
+        beq     @back
         dec     MenuItem
-        bpl     @shown
+        bpl     @back
 :       lsr     a
         bcc     :+
         ldx     MenuItem                ; down
         cpx     #ITEMS - 1
-        bcs     @shown
+        bcs     @back
         inc     MenuItem
-        bne     @shown
+        bne     @back
 :       ldx     #$FF
         lsr     a
         bcs     @change                 ; left
@@ -266,6 +268,39 @@ ShowValues:
         ldy     #ITEM_ROW + 6
         lda     #COL_WHITE
         jmp     PrintText
+
+; A glint crosses the logo: two columns of it are white, moving a column
+; every second frame, and the columns behind go back to their rows'
+; colours. Then nothing until SHINE_PERIOD comes round.
+LogoStep:
+        lda     zTick
+        lsr     a
+        bcs     @done
+        ldx     ShinePos
+        inx
+        cpx     #SHINE_PERIOD
+        bcc     :+
+        ldx     #0
+:       stx     ShinePos
+        cpx     #LOGO_WIDTH
+        bcs     @behind
+        lda     #COL_WHITE
+        .repeat 4, row
+        sta     COLOUR_RAM + (LOGO_ROW + row) * 40 + LOGO_COL,x
+        .endrepeat
+@behind:
+        txa
+        sec
+        sbc     #2
+        bcc     @done
+        cmp     #LOGO_WIDTH
+        bcs     @done
+        tax
+        .repeat 4, row
+        lda     LogoInk + row
+        sta     COLOUR_RAM + (LOGO_ROW + row) * 40 + LOGO_COL,x
+        .endrepeat
+@done:  rts
 
 ; The arena's grid dots in every empty cell inside the frame.
 DotFill:
@@ -855,6 +890,7 @@ AnCount:        .res 2                  ; cells left in this leg
 AnSub:          .res 2                  ; frames into this cell
 AnChar:         .res 2                  ; the trail character for the cell it's in
 AnWait:         .res 1
+ShinePos:       .res 1                  ; the glint's column on the logo, or past it
 .ifdef TEST_KEYS
 TestWait:       .res 1
 TestPos:        .res 1

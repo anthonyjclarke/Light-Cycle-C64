@@ -28,7 +28,7 @@
 ; right
         .byte   $00, $AA, $80         ; ....CCCCC...
         .byte   $0A, $A5, $60         ; ..CCCCWWWC..
-        .byte   $2A, $A9, $68         ; .CCCCCCWWCC.
+        .byte   $2A, $A9, $6A         ; .CCCCCCWWCCC
         .byte   $BE, $AA, $BE         ; CGGCCCCCCGGC
         .byte   $FF, $AA, $FF         ; GGGGCCCCGGGG
         .byte   $D7, $AA, $D7         ; GWWGCCCCGWWG
@@ -74,7 +74,7 @@
 ; left
         .byte   $02, $AA, $00         ; ...CCCCC....
         .byte   $09, $5A, $A0         ; ..CWWWCCCC..
-        .byte   $29, $6A, $A8         ; .CCWWCCCCCC.
+        .byte   $A9, $6A, $A8         ; CCCWWCCCCCC.
         .byte   $BE, $AA, $BE         ; CGGCCCCCCGGC
         .byte   $FF, $AA, $FF         ; GGGGCCCCGGGG
         .byte   $D7, $AA, $D7         ; GWWGCCCCGWWG

@@ -1,8 +1,12 @@
 # Light Cycle C64 Remix – Plan
 
 This is where I'm taking *Light Cycle* on the C64 now that the faithful version is done. The remix is called **Light
-Cycle C64 Remix**. As of 0.3.0 the game runs on the scrolling block arena, with the Oric's rules and pace still
-underneath.
+Cycle C64 Remix**. The game runs on the scrolling block arena with the Oric's rules still underneath and a
+pace of its own.
+
+This page is the plan and the record of how each phase went. What the game looks, sounds and plays like today is in
+[How to Play](GAMEPLAY.md), [Graphics](GRAPHICS.md) and [Sound and Music](SOUND.md), and I've tried not to repeat
+them here.
 
 The first half of this page is what's settled and what the starting code looks like. The second half is the options
 I looked at and a proposed way through them, drawn up on 21-12-2026. I've chosen the playing area (Option C). The
@@ -18,7 +22,7 @@ intro picture and a demo. The menus and the hi-score table were never ported, so
 
 ![The starting point: the faithful C64 version's demo on its single hires screen](images/starting-point.png)
 
-The build matches the frozen one byte for byte (SHA-256 `99a80924eb8c6f83…`), which gives me a known good place to
+The first build matched the frozen one byte for byte (SHA-256 `99a80924eb8c6f83…`), which gave me a known good place to
 start changing things.
 
 ---
@@ -34,7 +38,9 @@ start changing things.
 | Sound          | The game can play a soundtrack                     | 21-12-2026 |
 | Voices         | A setting: music and effects, music, or effects    | 22-12-2026 |
 | Arenas         | Designed walls and pillars, in a set order         | 22-12-2026 |
-| Arena size     | Full size only for now                             | 22-12-2026 |
+| Arena size     | Full size against the computer                     | 22-12-2026 |
+| Two players    | One-screen arenas with the view fixed              | 23-12-2026 |
+| Bonus blocks   | Rare in early rounds, more as the pace rises       | 23-12-2026 |
 | Playing area   | Option C: scrolling character arena, tested first  | 21-12-2026 |
 | Starting point | The frozen C64 version, copied                     | 21-12-2026 |
 | Toolchain      | cc65 and VICE, as before                           | 21-12-2026 |
@@ -51,8 +57,8 @@ trails are.
 
 Until 0.9.0 the speed came from a time budget measured on the Oric (`RunTick`), which reproduced the Oric's quirks: a
 one-player game ran slower than a two-player one, and boost was about 1.5 times normal speed. From 0.9.0 the budget
-is still how `RunTick` works, but the costs are the remix's own: a round's pace is 100 to 160 pixels a second,
-which is two or three pixels per C64 frame.
+is still how `RunTick` works, but the costs are the remix's own: a round's pace is 70 to 160 pixels a second,
+which is between one and three pixels per C64 frame.
 
 The SID's three voices are all spoken for: one engine drone each and noise for the explosion. A soundtrack has to share
 them.
@@ -149,12 +155,31 @@ Proposed: two-player games use one-screen arenas to begin with, and the big scro
 against the computer. Split screen can come later if the rest works. It needs a second raster split and a second set
 of scroll buffers, and each player gets half the view.
 
+### One-Screen Arenas As Built
+
+I chose one-screen arenas on 23-12-2026 and they're in from 0.11.0. The arena is a piece of the same map, 76×38
+blocks, and the view is fixed on it, so the trails, crashes and drawing needed no code of their own. A second wall just
+outside the view covers what a crash's shake would otherwise show.
+
+The five layouts are lists of rectangles like the big ones, with walls two blocks thick, and nothing is nearer than 20
+blocks to a side because the cycles start 8 in. The assembler checks both. The plans are in
+[The Arenas](ARENAS.md#two-players).
+
+I've checked them from a scripted test build on PAL and NTSC: all five layouts, crashes for both players, bonus blocks
+and the end of a game. I've since played them. The pace is the same ladder of speeds as against the computer and it
+suits the smaller space. Bonus blocks came too often, so from 0.11.1 they're rare in the early rounds and build up with
+the pace.
+
+### The Radar
+
 A radar in the status pane covers what the scrolling hides. At one pixel for every 2×2 characters the whole world is
 64×32 pixels, which is an 8×4 block of characters redefined as a small bitmap. Cycles show as flashing dots.
 
 ---
 
 ## Graphics
+
+This table is the proposal. What's drawn so far is in [Graphics](GRAPHICS.md).
 
 | Item          | Proposal                                            |
 |:--------------|:----------------------------------------------------|
@@ -177,6 +202,8 @@ On a 4-pixel grid the bike's size stops being a problem. A sprite around 16 to 2
 ---
 
 ## Soundtrack
+
+This is the proposal. The sounds and the tune as they are now are in [Sound and Music](SOUND.md).
 
 The plan is to play music made in a tracker, with the player routine and tune built into the program as a binary.
 
@@ -202,32 +229,14 @@ real tunes is an open question.
 
 ### What Was Built
 
-From 0.6.0 the hook is in (`src/music.s`). This is what's there now, which is less than the proposal above.
+From 0.6.0 the hook is in (`src/music.s`), playing a placeholder: a small player in the main program and one
+four-bar tune. [Sound and Music](SOUND.md) has what it plays and how. It's less than the proposal above.
 
-| Piece        | As built                                             |
-|:-------------|:-----------------------------------------------------|
-| `MusicInit`  | Starts tune 0 on X voices: 3, or 2 without voice 3   |
-| `MusicPlay`  | Once a frame from both frame interrupts              |
-| `MusicStop`  | Stops, and gives the SID back to the engines         |
-| Player       | A small placeholder: three tracks, a sound each      |
-| Tune         | Four bars, A minor, F, C, G; about 7.7 s a loop      |
-| Lives at     | In the main program, about 380 bytes                 |
-| NTSC         | Every sixth call left out; pitch about 4% sharp      |
-| Plays during | The intro, the instructions, and a game if it's set  |
+I don't have GoatTracker set up, so the two things I wanted to confirm about it are still unconfirmed, and the real
+player still belongs under the BASIC ROM at `$A000`. The placeholder is in the main program because it's small.
 
-The player and the tune are placeholders. I don't have GoatTracker set up, so the two things I wanted to confirm
-about it are still unconfirmed, and the real player still belongs under the BASIC ROM at `$A000`. The placeholder is
-in the main program because it's small. To make room I moved the variables out to `$C100`, so the program now has
-about 360 bytes free below `$4000`.
-
-How the voices are shared during a game is a setting, which I decided on 22-12-2026. It's `SoundMode`, and from 0.10.0
-it's the SOUND row on the menu.
-
-| Setting           | Voices 1 and 2 | Voice 3     |
-|:------------------|:---------------|:------------|
-| Music and effects | Bass and lead  | Crash noise |
-| Music only        | Bass and lead  | The pad     |
-| Effects only      | Both engines   | Crash noise |
+How the voices are shared during a game is a setting, which I decided on 22-12-2026: music and effects, music only
+or effects only. It's `SoundMode`, and from 0.10.0 it's the SOUND row on the menu.
 
 With music and effects there are no engine drones and the tune loses its third part. The plan allowed for one engine
 on the shared voice at most; I haven't built that, so it's still an option. The round-start engine sweep is skipped
@@ -248,6 +257,7 @@ it could go, each one independent of the others.
 | Arena sizes       | From one screen up to the full 3×3 world         |
 | Derez             | A crashed cycle's trail is wiped from the arena  |
 | Pick-ups          | Replace bonus blocks: speed, shield, score       |
+| Moving objects    | Baddies roaming the arena, to be dodged          |
 | Boost energy      | Boost drains a bar and recharges                 |
 | Smarter computer  | Turns toward the side with more free space       |
 | Options           | Speed, volume, music, controls, PAL/NTSC shown   |
@@ -256,39 +266,68 @@ it could go, each one independent of the others.
 With four block states, every computer cycle shares one trail colour, as the enemies did in the arcade games. That
 also means derez can only wipe the computer's trails all together, or not at all.
 
+### Proposed: Moving Objects to Avoid
+
+I added this on 22-12-2026 as something for later. None of it is built or designed in detail.
+
+At the moment everything that can kill you stands still: walls, pillars, trails and spent bonus blocks. The idea is
+to put things on the playing field that move, so a clear run isn't safe just because it was clear a moment ago.
+
+| Kind     | How it moves                                    |
+|:---------|:------------------------------------------------|
+| Patrol   | Back and forth, or round a fixed loop           |
+| Bouncer  | In a straight line, turning at whatever it hits |
+| Hunter   | Slowly towards the nearest cycle                |
+| Drifter  | At random, changing direction now and then      |
+
+What the game already has shapes how they'd work. The crash test and the computer player both read the block map
+and never the sprites, so the simple way is for a baddie to be blocks in the map that are set where it is and
+cleared where it was, with a sprite drawn over them. Then hitting one is an ordinary crash and the computer steers
+round it without any new code. The other way is to compare positions each tick, which keeps the map clean but means
+teaching the computer player about them separately.
+
+Sprites 4 to 7 are free outside a crash, which gives up to four baddies in view before anything has to be shared.
+They'd need their blocks kept off the pane's map, or shown on it as dots of their own. The program has about 3,350
+bytes left and the game loop is already near what the C64 can run at the top pace, so how many there are and how
+often they move has to be measured.
+
+Still to decide, when I come to it:
+
+- Which kinds, and how many at once.
+- Whether they leave trails, cross trails, or wipe the trails they touch.
+- Whether a cycle can destroy one, and whether that scores.
+- Whether they belong to particular arenas or arrive as the rounds go on.
+- What they look like, and what sound they make.
+
 ### The Arenas As Built
 
 From 0.8.0 the game has five arenas, which I decided on 22-12-2026: designed layouts of walls and pillars with no
 wedges, played in a set order, all at the full 256×128 blocks.
 
-| # | Arena   | What's in it                                        |
-|:--|:--------|:----------------------------------------------------|
-| 0 | Classic | The Oric's four random wedges                       |
-| 1 | Pillars | Fifteen square pillars, five across and three down  |
-| 2 | Bars    | Two broken bars across, with a block between them   |
-| 3 | Gates   | Two walls down the arena, each with a gate; a bar   |
-| 4 | Corners | Four corner pieces round the middle                 |
-
-![The Pillars arena in the demo's second round, with the pillars on the radar](images/arena-pillars.png)
+The plans are in [The Arenas](ARENAS.md).
 
 A designed arena is a list of rectangles, four bytes each, so adding one costs a few bytes and no code. Walls are
 four blocks thick and sit on even blocks so the studs come out whole, and nothing is nearer than 48 blocks to a side
 wall, because the cycles start 24 blocks in at any height. The assembler checks all three.
 
 Each round moves to the next arena and every game starts on the classic one. The demo runs four rounds, so it shows
-the first four. Smaller arenas, including one-screen ones for two players, are left for later, so open question 8
-still stands. Several computer cycles, pick-ups and derez aren't started.
+the first four. Two players have [one-screen arenas](#one-screen-arenas-as-built) from 0.11.0. Other sizes are left for
+later. Several computer cycles, pick-ups and derez aren't started.
 
-The program is nearly full: about 70 bytes were left below `$4000` at 0.8.0, and about 190 once the glow came out in
-0.8.2. The next thing of any size needs room made first,
-most likely by moving the music or the tables out to the RAM at `$A000`.
+The program was nearly full by then: about 70 bytes were left below `$4000` at 0.8.0, and about 190 once the glow came
+out in 0.8.2. Moving the intro picture's data to the RAM at `$A000` in 0.10.0 made the room for the menu, and there's
+about 3,350 bytes free at 0.11.1.
 
-The Oric timing budget would go. Cycle speed becomes a number of sixteenths of a pixel per frame, corrected for PAL and
-NTSC, so a one-player game is no longer slower than a two-player one and boost can be whatever plays best.
+### The Pace As Built
+
+The proposal was that the Oric timing budget would go. Cycle speed would become a number of sixteenths of a pixel per
+frame, corrected for PAL and NTSC, so a one-player game would no longer be slower than a two-player one and boost
+could be whatever played best.
 
 What 0.9.0 built is simpler than that. The budget in `RunTick` stayed and only its costs changed: a game-loop frame
 costs the same whoever is playing, the cost comes from the round's level, and a cycle moves 2 pixels at a time. The
-first round is 100 pixels a second and each round after is 15 quicker, up to 160. I measured how often the Oric's
+first round is 100 pixels a second and each round after is 15 quicker, up to 160. From 0.10.0 the menu's PACE setting
+can start it at 70 or 130. I measured how often the Oric's
 game loop can run on a C64 before ticks start to overrun, and about 150 times a second is the limit, which is why
 the extra speed comes from the bigger step and not from running the loop more often.
 
@@ -296,7 +335,9 @@ the extra speed comes from the bigger step and not from running the loop more of
 
 ## Memory Under Option C
 
-The game no longer needs the 8 KB bitmap while playing, though the title picture still uses it.
+This was the plan, with notes where things have moved in since. The game no longer needs the 8 KB bitmap while playing,
+though the title picture still uses it. The memory map as it is now is in
+[the platform layer](PLATFORM_LAYER.md#the-arena-and-its-pane).
 
 | Range         | Use                                               |
 |:--------------|:--------------------------------------------------|
@@ -366,7 +407,7 @@ Everything to do with how it plays, sounds and handles on a joystick stays unver
 
 ## Phase 1: The Scroll Test
 
-The test is its own program, `tests/scroll/scrolltest.s`, so the game in `src/` still builds byte for byte as before.
+The test is its own program, `tests/scroll/scrolltest.s`, so the game in `src/` wasn't touched while I tried it.
 Two cycles wander a 128×64-character world leaving trails, the view follows the first one, and a four-row pane sits
 underneath showing the view's position. Joystick 2 steers the first cycle and fire boosts it; left alone it steers
 itself.
@@ -442,8 +483,6 @@ frames with the timed write redirected to the border colour so I could see where
 The scroll engine has moved out of the test into the game (`src/scroll.s`), and the game's own modules now work in
 blocks. The scroll test is still there as a place to try changes to the split on their own.
 
-![The demo on the block arena: player 1 heading right, the wall and a wedge coming into view](images/block-arena.png)
-
 ### What Changed
 
 | Part            | Now                                                        |
@@ -479,8 +518,8 @@ ever put out until the next round, which is why the crash's flying debris is kep
 characters are still one colour each, so both trails are in the wall colour and only the dots tell the players apart.
 
 The same release did the rest of what Phase 5 could do without new rules. Lives are a row of icons. A round had a
-palette of its wall colour and the glow's two colours until the glow came out in 0.8.2, so it's the wall colour
-alone again. Three things from the proposal are left: a custom font, boost bars, and raster colour bars. Boost bars need a
+palette of its wall colour and the glow's two colours until the glow came out in 0.8.2, so it's the wall colour alone
+again. Three things from the proposal are left: a custom font, boost bars, and raster colour bars. Boost bars need a
 boost that runs out, which is a rule change for [open question 5](UNRESOLVED.md). Colour bars behind the pane aren't
 possible while its background has to stay black, though its text could be coloured row by row.
 
@@ -494,8 +533,8 @@ line 207, fixed in 0.3.2 and described under Phase 1 above.
   still in charge. A cycle covers a block every four Oric frames it moves in, which makes it about 6 blocks a second
   in the demo and around 10 in a two-player game, 15 when boosting. On a 256-block arena that's slow: over 40 seconds
   to cross it in the demo. Done in 0.9.0: the Oric's timing went and a round has its own pace.
-- **Two players.** The view only follows player 1, so player 2 can't see where they are in a two-player game. That
-  waits on open question 8.
+- **Two players.** The view only followed player 1, so player 2 couldn't see where they were in a two-player game.
+  Done in 0.11.0 with one-screen arenas.
 - **The computer player's judgement.** It still only looks three blocks ahead and turns when it's blocked. In an arena
   this size the two cycles can go a long time without meeting.
 
@@ -506,62 +545,36 @@ and lives come off, bonus blocks appear, and the pane stays put. A debug build t
 past the frame (`-D CHECK_LATE`) showed one late tick a round and no more.
 
 I've since played it. The scroll is smooth and turning on the grid feels right. The map and the steadier pane came
-out of that session and have only been checked from captures so far. The sound and the joysticks are still to try
-properly.
+out of that session and have only been checked from captures so far. The sound has been fine since. The
+joysticks are still to try.
 
 ---
 
 ## Phase 3: The Bikes
 
-The box markers are gone and each cycle is a multicolour sprite. This is the first part of Phase 3; the sprite
-explosion and the camera tuning are still to do.
+The box markers are gone and each cycle is a multicolour sprite. The sprite explosion followed in 0.4.1,
+and tuning the camera is still to do.
 
-![The eight bike images: both players, four headings each](images/bike-designs.png)
-
-| Part          | Now                                                       |
-|:--------------|:----------------------------------------------------------|
-| Side view     | 12×8 sprite pixels, 24×8 on screen: six blocks by two     |
-| Top view      | 4×20 sprite pixels, 8×20 on screen                        |
-| Colours       | White and dark grey shared; yellow or cyan the bike's own |
-| Position      | Nose on the cycle's block, body back along its own trail  |
-| Crash test    | Unchanged: the block the nose is entering                 |
-| Bottom edge   | Lines below raster 207 are left out of the bike's shape   |
+The pictures and their sizes are in [Graphics](GRAPHICS.md#the-cycles).
 
 I'd meant every heading to be 24 pixels long. A sprite is only 21 lines tall, so the bike seen from above stops at
 20, and it's drawn as a top view where the other is a side view.
 
 The drawings are text in `scripts/make_bikes.py`, one character to a sprite pixel, and `make bikes` turns them into
-`src/bikes.inc` and the picture above. They're a first pass and I expect to redraw them.
-
-The arena has no border underneath it, so a bike low in the view would hang down over the gap and the pane. Each
-bike has its own shape in RAM, copied from the image for its heading with the lines past line 207 left out. It's only
-copied again when the heading or the number of lines changes.
+`src/bikes.inc`. They're a first pass and I expect to redraw them.
 
 A bike is shown while its nose is in view. That means player 2's bike appears and disappears a whole bike at a time
-at the left and top edges of the view, where the border would otherwise hide it gradually. I've left that until the
-two-player view is decided.
+at the left and top edges of the view, where the border would otherwise hide it gradually. It doesn't
+happen with two players, because both bikes are always in view.
 
 ### The Crash
 
 The Oric's explosion, 32 blocks flying out from the crash, looked small on an arena this size. 0.4.1 put a blast, a
-flash and a shake on top, and in play that still wasn't enough, so 0.4.2 goes further. It runs for about a second:
+flash and a shake on top, and in play that still wasn't enough, so 0.4.2 goes further: a hit pause, a bigger
+blast, four shards, a burning trail and a falling noise. [Graphics](GRAPHICS.md#the-crash) has each part.
 
-| Part   | What it does                                                   |
-|:-------|:---------------------------------------------------------------|
-| Hit    | Everything stops for four frames with the arena white          |
-| Blast  | The bike becomes a ball, then a ring, then sparks, at 48×42    |
-| Shards | Four sprites fly out up to 143 pixels, white fading to red     |
-| Trail  | The crashed bike's trail burns white down to red and stays red |
-| Flash  | Arena and border go white, yellow, orange, red, brown, black   |
-| Shake  | The view jumps by up to 7 pixels, easing to 3, then 1, then 0  |
-| Noise  | The explosion's noise starts high and falls in pitch           |
-
-![A crash: the ring, the shards on their way out and the flash at red](images/crash-blast.png)
-
-The blast uses the crashed bike's own sprite and the shards use sprites 4 to 7, which nothing else needs yet. More
-than two bikes would want those sprites back. The pane neither flashes nor shakes. The blast borrows the bikes' shared
-dark grey as its orange, so the other bike's wheels turn orange until it's over. The trail burn is one colour
-register, which is why the whole trail goes at once. I've only seen this in captures and can't hear them.
+The shards use sprites 4 to 7, which nothing else needs yet. More than two bikes would want those sprites back. I've
+since played it with the sound on, and it works.
 
 Checked from headless captures on PAL: the bike sits on its trail, both headings draw, and with the view pushed so
 player 1 rides along its foot the bike is cut off cleanly at the last arena line with nothing in the gap. I haven't
@@ -569,54 +582,13 @@ seen it in motion yet.
 
 ---
 
-## Phase 7: The Menu and the Hi-Score Table
-
-Before anything could be added the program needed room: it had about 190 bytes left below `$4000`. The intro
-picture's data was the biggest single thing in it at 5,054 bytes, and it's only read when the picture is drawn, so it
-moved to the RAM at `$A000`. The file carries it from `$4000` and the game copies it up as it starts.
-
-I chose three things on 22-12-2026: one menu screen with a cursor, a pace setting as the only new option, and a
-hi-score table with names that's kept in memory for now.
-
-![The menu as built, with the bikes part way round](images/readme-menu.png)
-
-The menu replaces the instructions screen and keeps the controls on it. The pace setting starts a game two levels
-lower or higher on the same ladder of speeds, so every game still ends up at 160 pixels a second. The table is eight
-entries as on the Oric, with the Oric's default name, `P.S.S.`.
-
-### Dressing the Menu: Options
-
-The menu as first built was plain text and looked bland next to the game. These four were the mock-ups to choose
-from, drawn by `scripts/make_menu_mockups.py`. I picked C with D's logo on 22-12-2026, and that's what 0.10.0 has:
-the banded logo, the grid dots, and the bikes riding round to draw the frame. D's grid to the horizon wasn't built.
-
-| Mock-up | What it adds                                        | Cost                    |
-|:--------|:----------------------------------------------------|:------------------------|
-| A       | Big logo in colour bands, a bike as the cursor      | Small                   |
-| B       | A, inside a studded wall like the arena's           | Small                   |
-| C       | The two bikes ride round, their trails the frame    | Medium: it's animated   |
-| D       | A picture on top: logo over a grid to the horizon   | Largest: a raster split |
-
-![A: a banded logo, trail lines and a bike for the cursor](mockups/menu-a-logo-and-bike-cursor.png)
-
-![B: the same inside a studded wall](mockups/menu-b-studded-wall.png)
-
-![C: the bikes ride round the menu and their trails make the frame](mockups/menu-c-bikes-draw-the-frame.png)
-
-![D: the logo over a grid running to the horizon, bikes crossing it](mockups/menu-d-picture-top.png)
-
-Still to do in this phase: saving the table to disk, which needs the KERNAL banked in for the save and the load, and
-a custom font for the menu's text. Volume, starting arena and lives aren't on the menu. I've checked the menu and
-the name entry with a scripted test build, since headless VICE can't press keys, but not by hand.
-
----
-
 ## Dressing the Edges
 
-The walls and wedges are bare blocks, and the wedge's 2-in-1 slope shows every step. These are mock-ups of what could
-be done about it, drawn by `scripts/make_edge_mockups.py` to the game's real limits. A character's picture can depend
-only on its own four blocks, a multicolour pixel is two screen pixels wide, and a character has black, yellow, cyan
-and the wall colour. None of it is in the game; which to build is open question 13.
+The walls and wedges started as bare blocks, and the wedge's 2-in-1 slope showed every step. These are the mock-ups of
+what could be done about it, drawn by `scripts/make_edge_mockups.py` to the game's real limits. A character's picture
+can depend only on its own four blocks, a multicolour pixel is two screen pixels wide, and a character has black,
+yellow, cyan and the wall colour. I went for the studs and solid wedges, described under [What Was
+Built](#what-was-built-1). The rest aren't in the game.
 
 ![As it is now: a one-block wall, a stepped wedge and a dot in each character](mockups/0-current.png)
 
@@ -687,3 +659,65 @@ What can't be done is a different picture in each part of the wall. Every charac
 data, so there's one texture for solid wall and it repeats. Real pictures have to go where there's no collision: the
 pane, which has a whole character set of its own, and the title and menu screens.
 
+---
+
+## Phase 7: The Menu and the Hi-Score Table
+
+Before anything could be added the program needed room: it had about 190 bytes left below `$4000`. The intro
+picture's data was the biggest single thing in it at 5,054 bytes, and it's only read when the picture is drawn, so it
+moved to the RAM at `$A000`. The file carries it from `$4000` and the game copies it up as it starts.
+
+I chose three things on 22-12-2026: one menu screen with a cursor, a pace setting as the only new option, and a
+hi-score table with names that's kept in memory for now.
+
+The menu replaces the instructions screen and keeps the controls on it. The pace setting starts a game two levels
+lower or higher on the same ladder of speeds, so every game still ends up at 160 pixels a second. The table is eight
+entries as on the Oric, with the Oric's default name, `P.S.S.`.
+
+### Dressing the Menu: Options
+
+The menu as first built was plain text and looked bland next to the game. These four were the mock-ups to choose
+from, drawn by `scripts/make_menu_mockups.py`. I picked C with D's logo on 22-12-2026, and that's what 0.10.0 has:
+the banded logo, the grid dots, and the bikes riding round to draw the frame. D's grid to the horizon wasn't built.
+
+| Mock-up | What it adds                                        | Cost                    |
+|:--------|:----------------------------------------------------|:------------------------|
+| A       | Big logo in colour bands, a bike as the cursor      | Small                   |
+| B       | A, inside a studded wall like the arena's           | Small                   |
+| C       | The two bikes ride round, their trails the frame    | Medium: it's animated   |
+| D       | A picture on top: logo over a grid to the horizon   | Largest: a raster split |
+
+![A: a banded logo, trail lines and a bike for the cursor](mockups/menu-a-logo-and-bike-cursor.png)
+
+![B: the same inside a studded wall](mockups/menu-b-studded-wall.png)
+
+![C: the bikes ride round the menu and their trails make the frame](mockups/menu-c-bikes-draw-the-frame.png)
+
+![D: the logo over a grid running to the horizon, bikes crossing it](mockups/menu-d-picture-top.png)
+
+Still to do in this phase: saving the table to disk, which needs the KERNAL banked in for the save and the load, and
+a custom font for the menu's text. Volume, starting arena and lives aren't on the menu. I've checked the menu and
+the name entry with a scripted test build, since headless VICE can't press keys, and I've since
+started games from the menu by hand.
+
+### Proposed: Dressing the Hi-Score Table
+
+I added this on 22-12-2026. None of it is built. The table is plain text on a black screen, and next to the menu it
+now looks as bland as the menu did.
+
+| Idea             | What it adds                                    |
+|:-----------------|:------------------------------------------------|
+| Same frame       | The menu's grid dots and bikes drawing a frame  |
+| A heading        | Big letters in the logo's style, banded         |
+| Ranked colours   | Gold, silver and bronze rows, the rest dimmer   |
+| Colour roll      | Colours rolling down the rows, or a glint       |
+| New entry        | The new row flashing, or sliding into place     |
+| Rows arriving    | The table builds a row at a time when it opens  |
+| Name entry       | A bigger cursor, letters in the logo's font     |
+| A fanfare        | A short tune when a score makes the table       |
+
+The frame, the dots, the colours and the glint reuse what the menu already has, so they cost little. A heading in big
+letters needs its own characters drawn by `scripts/make_logo.py`, and there are about 65 free font codes left for it.
+The fanfare needs the music player to take a second tune. The program has about 3,350 bytes left.
+
+Still to decide: which of these, and whether the table should match the menu or have a look of its own.

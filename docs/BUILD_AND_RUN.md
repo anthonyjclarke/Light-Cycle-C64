@@ -67,8 +67,8 @@ make shots
 ```
 
 `make shots` boots the game headless at full speed five times and saves a screen from each to `build/shots/`: the
-intro picture, the menu, the hi-score table and two moments from the demo. Each is taken at a fixed cycle count, and the demo
-starts from a fixed random seed, so the pictures come out the same every run until the game changes.
+intro picture, the menu, the hi-score table and two moments from the demo. Each is taken at a fixed cycle count, and
+the demo starts from a fixed random seed, so the pictures come out the same every run until the game changes.
 
 VICE can't press the C64's keys from the command line, so a headless run only ever sees the picture, the menu, the
 table and the demo. A screenshot shows that the game started and drew what it should. It isn't a play-through.
@@ -77,14 +77,24 @@ For the menu and the name entry there's a build switch, `TEST_KEYS`. Assemble `m
 `-D TEST_KEYS` and the program skips the intro, puts two scores on the table, and feeds the name entry and the menu a
 script of keys, one every half second. It's only for checking those screens from screenshots.
 
+`TEST_DUEL` does the same for two-player games. Assemble `main.s` with `-D TEST_DUEL` and the program goes straight
+into one, with both cycles turning from a script, and starts another when it ends.
+
+`make bikes` turns the bike drawings in `scripts/make_bikes.py` into `src/bikes.inc` and
+`docs/images/bike-designs.png`, along with the four frames of the crash blast. Run it after changing a drawing, then
+`make`.
+
+`make logo` does the same for the menu: `scripts/make_logo.py` writes the logo's and the trail's characters to
+`src/logo.inc`.
+
+`make arenas` draws the plans in [The Arenas](ARENAS.md) from the walls in `src/arena.s`. Run it after changing a
+layout.
+
 ```bash
 make readme-shots
 ```
 
-`make bikes` turns the bike drawings in `scripts/make_bikes.py` into `src/bikes.inc` and
-`docs/images/bike-designs.png`, along with the four frames of the crash blast. Run it after changing a drawing, then `make`.
-
-`make readme-shots` takes the same four and copies them into `docs/images/` for the README and the handbook. I check
+`make readme-shots` takes the same shots and copies them into `docs/images/` for the README and the handbook. I check
 them by eye afterwards, because any change to the game moves what's on screen at those moments. `make badges` redraws
 the README's badges from the list in `scripts/make_badges.py`.
 

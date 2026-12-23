@@ -1,6 +1,6 @@
 ; Light Cycle (C64) — bonus blocks
 ;
-; Oric BonusBlocks ($10DB) and DrawBonusFrame ($1159). Every 255 frames
+; Oric BonusBlocks ($10DB) and DrawBonusFrame ($1159). After a wait
 ; pick a random spot; if its 6x6 area is empty, animate a block there, one
 ; frame of BonusGfx per 25 frames in BonusFrameOfs order. The last frame
 ; stays as a new obstacle.
@@ -8,17 +8,18 @@
 ; The Oric works on whole HIRES bytes: a 6-pixel column (x = col * 6) and
 ; "empty" means the byte is $40. Here the same 6x6 area is tested and drawn
 ; block by block, in the wall colour, so a bonus block is 24 pixels square.
-; The timers count Oric frames, which GameLoop runs at the Oric's measured
-; rate, so blocks appear as often as on the Oric.
+; The timers count game-loop frames. The Oric waited 255 of them for each
+; block. Here the wait comes from the round's level: long at the slowest
+; pace, and about the Oric's 255 at the fastest.
 
         .include "hw.inc"
         .include "zp.inc"
 
         .import Random, PixelSet, PlotXY, UnplotPixel
         .import BonusGfx, BonusFrameOfs
-        .export BonusBlocks, ResetBonus
+        .export BonusBlocks, SetBonusWait
 
-BONUS_INTERVAL  = $FF                   ; frames between attempts
+BONUS_UNIT      = 64                    ; frames in one step of BonusWaits
 BONUS_FRAME     = $19                   ; frames per animation step
 
         .segment "CODE"
@@ -28,13 +29,34 @@ BonusBlocks:
         bne     @animate
         inc     zBonusTmr
         lda     zBonusTmr
-        cmp     #BONUS_INTERVAL
+        cmp     #BONUS_UNIT
+        beq     @unit
+        rts
+@unit:  lda     #$00
+        sta     zBonusTmr
+        dec     BonusLeft
         beq     @try
         rts
-@try:   lda     #$00
-        sta     zBonusTmr
+@try:
         inc     zBonusState
-        jsr     Random
+        lda     zAI
+        bne     @big
+@dcol:  jsr     Random                  ; two players: inside the one-screen arena
+        lda     zRnd2
+        and     #$0F
+        cmp     #11
+        bcs     @dcol
+        adc     #16
+        sta     zBonusCol               ; column 16-26: x 96-156
+@drow:  jsr     Random
+        lda     zRnd3
+        and     #$1F
+        cmp     #27
+        bcs     @drow
+        adc     #DUEL_TOP + 4
+        sta     zBonusRow               ; y 48-74
+        bne     @test
+@big:   jsr     Random
         lda     zRnd2
         and     #$1F
         clc
@@ -46,7 +68,7 @@ BonusBlocks:
         bcs     @row
         adc     #$12
         sta     zBonusRow               ; y 18-113
-        ; the 6x6 area must be empty
+@test:                                  ; the 6x6 area must be empty
         jsr     BlockLeft
         lda     #6
         sta     zTmp2
@@ -80,11 +102,20 @@ BonusBlocks:
         beq     ResetBonus
 @wait:  rts
 
+; For a new round: X = its level. Sets the wait between blocks and starts
+; one. Keeps X.
+SetBonusWait:
+        lda     BonusWaits,x
+        sta     BonusWait
+        ; fall through
+
 ; Back to waiting (Oric: zeroes $44-$49).
 ResetBonus:
         lda     #$00
         sta     zBonusState
         sta     zBonusTmr
+        lda     BonusWait
+        sta     BonusLeft
         rts
 
 ; zTmp1 = the block's left x (col * 6).
@@ -133,3 +164,14 @@ DrawBonusFrame:
         cmp     #6
         bne     @row
         rts
+
+        .segment "RODATA"
+
+; The wait before each block by level, slowest pace first, in BONUS_UNITs.
+; In seconds, with nobody boosting: 13.7, 10.5, 8.3, 6.1, 4.4, 2.6, 1.6.
+BonusWaits:     .byte   15, 14, 13, 11, 9, 6, 4
+
+        .segment "BSS"
+
+BonusWait:      .res 1                  ; the round's wait
+BonusLeft:      .res 1                  ; what's left of it

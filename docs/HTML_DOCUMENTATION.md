@@ -30,9 +30,9 @@ That writes `docs/images/handbook-header.png`, `docs/images/handbook-sidebar.png
 optional, so the builder still works for a handbook without one. It uses Python's standard library only, and it's
 not part of the build. Run it again after `make bikes` if the bike drawings change.
 
-Under the title the sidebar shows the version, taken from the newest numbered heading in `CHANGELOG.md`, and the date and time
-the docs were last updated. That time only moves when a source changes, so rebuilding the same sources gives the same
-file, which is what lets `make docs-check` compare it byte for byte.
+Under the title the sidebar shows the version, taken from the newest numbered heading in `CHANGELOG.md`, and the date
+and time the docs were last updated. That time only moves when a source changes, so rebuilding the same sources gives
+the same file, which is what lets `make docs-check` compare it byte for byte.
 
 ---
 
@@ -74,8 +74,8 @@ make test-docs
 
 The freshness check regenerates the expected output in memory and fails if the saved HTML is missing or stale. It
 compares source text, embedded image bytes, templates, configuration and renderer files, and it never overwrites the
-HTML. The documentation tests (`tests/docs/test_docs.mjs`) cover navigation, embedded images, failure handling and source
-changes.
+HTML. The documentation tests (`tests/docs/test_docs.mjs`) cover navigation, embedded images, failure handling and
+source changes.
 
 If Node isn't on the normal path, pass its location to Make as `NODE`, for example `make docs-html NODE=/path/to/node`.
 

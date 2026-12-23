@@ -39,16 +39,19 @@ The Remix column is the game as it stands now, not where it's heading.
 |:--------------|:-----------------------------|:--------------------------------|
 | Machine       | Oric-1 and Atmos, 1 MHz 6502 | Commodore 64, PAL and NTSC      |
 | Arena         | One 240×200 HIRES screen     | 1024×512 pixels, scrolling      |
+| Two players   | The same screen              | One-screen arenas of their own  |
+| Layouts       | Four random wedges           | Five arenas, in a set order     |
 | Trails        | One-pixel lines              | 4×4-pixel blocks, two colours   |
 | Player 2      | Dotted trail                 | Cyan trail                      |
 | Cycles        | The end of the trail         | Multicolour sprites             |
 | Walls         | A one-pixel frame            | Three blocks of studs           |
 | Scores, lives | Status rows under the arena  | A fixed pane with a map         |
 | Sound chip    | AY-3-8912                    | SID                             |
-| Menus         | Volume, players, speed       | Not in yet                      |
-| Hi-scores     | Eight Light Cycle Heroes     | Not in yet                      |
+| Menus         | Volume, players, speed       | One menu: players, pace, sound  |
+| Hi-scores     | Eight Light Cycle Heroes     | Eight, not saved to disk yet    |
+| Pace          | Set from the menu            | Goes up each round              |
 
-The rules, the scoring, the computer player and the pace are still the Oric's underneath.
+The rules, the scoring and the computer player are still the Oric's underneath.
 
 ---
 

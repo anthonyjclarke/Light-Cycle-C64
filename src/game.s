@@ -25,7 +25,8 @@
         .importzp zArenaOn
         .import DrawHud, HudRound, TickTime, AwardOpponent
         .import DrawBorder, SetArenaColours, DrawArena, RandomStarts
-        .import MovePlayer, BonusBlocks, Explosion
+        .import MovePlayer, BonusBlocks, SetBonusWait, Explosion
+        .import TrailShow, BikeShapes
         .import WaitTick, WaitTicks
         .import EnginesOn, EngineTone, ExplosionSfx, StartSweep
         .export SetupFrameCost, RoundStart, RunTick, Crash
@@ -79,6 +80,7 @@ RoundStart:
         lda     zFrameBase
         ror     a
         sta     BoostCost
+        jsr     SetBonusWait            ; and how long it waits between bonus blocks
         cpx     #LEVELS - 1
         bcs     :+
         inc     Level
@@ -100,6 +102,8 @@ RoundStart:
 ; worth of Oric time. Returns with zCrashed set if a cycle crashed.
 RunTick:
         jsr     WaitTick
+        jsr     TrailShow               ; the sprites have just moved: the trail follows them
+        jsr     BikeShapes              ; and a bike that turned gets its new picture
         .ifdef CHECK_LATE               ; build with -D CHECK_LATE: the border turns red for
         lda     zTick                   ; the rest of the round if a tick's work overruns
         sta     LateTick
@@ -236,6 +240,7 @@ EngineSound:
 ; short pause (10 x FrameDelay on the Oric: 0.01-0.12 s by speed; zSpeed
 ; frames here). Returns Z = 1 if that was the crashed player's last life.
 Crash:
+        jsr     TrailShow
         ldy     zPlayer                 ; the view is on player 1: cut to player 2's crash
         beq     :+
         jsr     ViewSnap

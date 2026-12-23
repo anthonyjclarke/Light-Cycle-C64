@@ -107,6 +107,13 @@ Start:
 @hang:  jmp     @hang
 .endif
 
+.ifdef TEST_DUEL                        ; two-player games one after another, steered by DuelTurns
+:       lda     #AI_NONE
+        sta     zAI
+        jsr     PlayGame
+        jmp     :-
+.endif
+
 Attract:
         jsr     MenuMusic
 @picture:
@@ -166,6 +173,9 @@ PlayGame:
 @tick:  jsr     RunTick
         lda     zCrashed
         bne     @crash
+.ifdef TEST_DUEL
+        jsr     DuelSteer
+.endif
         jsr     GetKey
         cmp     #KEY_STOP
         bne     @tick
@@ -178,6 +188,30 @@ PlayGame:
         jsr     FlashWinner
         jsr     Delay                   ; Oric GameOver: two Delays
         jmp     Delay
+
+.ifdef TEST_DUEL
+; Headless VICE can't press keys: every 16 ticks both cycles ask for the
+; next turn in the script, player 2 four turns ahead of player 1.
+DuelSteer:
+        inc     DuelTick
+        lda     DuelTick
+        and     #$0F
+        bne     @done
+        lda     DuelTick
+        lsr     a
+        lsr     a
+        lsr     a
+        lsr     a
+        and     #$07
+        tax
+        lda     DuelTurns,x
+        sta     zWantP1
+        lda     DuelTurns + 4,x
+        sta     zWantP2
+@done:  rts
+DuelTurns:      .byte   IN_UP, IN_RIGHT, IN_DOWN, IN_RIGHT, IN_DOWN, IN_LEFT, IN_UP, IN_LEFT
+                .byte   IN_UP, IN_RIGHT, IN_DOWN, IN_RIGHT
+.endif
 
 ; The SID as SoundMode wants it for a game: the engines and the crash, the
 ; music on two voices with the crash on the third, or the music on all three.
@@ -290,3 +324,6 @@ TitleSecs:      .res 1
 TitleTicks:     .res 1
 Winner:         .res 1                  ; 0 or 1 once a game is played out, $FF if it was abandoned
 DemoLeft:       .res 1
+.ifdef TEST_DUEL
+DuelTick:       .res 1
+.endif

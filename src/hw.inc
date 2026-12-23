@@ -60,6 +60,13 @@ MAP_W           = 128
 MAP_H           = 64
 ARENA_H         = MAP_H * 2     ; blocks; the width is 256, a whole byte
 ARENA_ROWS      = 20            ; character rows of arena above the pane
+; The one-screen arena of a two-player game: a piece of the map the size of
+; the view, 76 x 38 blocks with a wall two blocks thick just inside its edge.
+; The view stays on it (scroll.s).
+DUEL_LEFT       = 90            ; its first block, wall included. Even, so it starts on a character
+DUEL_TOP        = 44
+DUEL_RIGHT      = DUEL_LEFT + 75
+DUEL_BOTTOM     = DUEL_TOP + 37
 PANE_ROW        = 20            ; the pane's first row on TEXT_SCREEN
 RADAR_CODE      = $C0           ; the map's 32 characters: screen codes $C0-$DF, row by row
 RADAR_CHARS     = CHARSET + RADAR_CODE * 8

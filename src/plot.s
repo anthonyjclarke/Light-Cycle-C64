@@ -18,12 +18,21 @@
 ;
 ; All three keep X and Y. A y of 128 or more is outside the arena: plots
 ; are ignored and PixelSet reports it as solid.
+;
+; PlotTrail is PlotXY for a cycle's newest block. The cycle's sprite only
+; moves when the frame interrupt next runs, so a block put straight on the
+; screen shows in front of the bike until then. It goes in the map at once,
+; for the crash test, and TrailShow puts it on the screen once the sprites
+; have moved.
 
         .include "hw.inc"
         .include "zp.inc"
 
         .importzp zShownCX, zShownCY, zFrontHi
         .export PlotXY, UnplotPixel, PixelSet, RadarClear, RadarOff
+        .export PlotTrail, TrailShow
+
+TRAIL_MAX       = 8                     ; blocks waiting: a tick runs up to 6 frames, so 3 for each cycle
 
         .segment "ZEROPAGE"
 
@@ -37,6 +46,42 @@ zMap:           .res 2
 zScr:           .res 2
 
         .segment "CODE"
+
+; Set block (X, Y) to zPlotState in the map, and on the screen at the next
+; TrailShow.
+PlotTrail:
+        txa
+        ldx     TrailCount
+        sta     TrailX,x
+        tya
+        sta     TrailY,x
+        lda     TrailX,x
+        inc     TrailCount
+        tax
+        lda     #$80
+        sta     MapOnly
+        jsr     PlotXY
+        lda     #0
+        sta     MapOnly
+        rts
+
+; Put the waiting trail blocks on the front screen. Call it just after the
+; frame interrupt has taken the sprites' new positions. X and Y are lost.
+TrailShow:
+        ldx     TrailCount
+        beq     @none
+        dex
+        stx     TrailCount
+        ldy     TrailY,x
+        lda     TrailX,x
+        tax
+        jsr     BlockAddr
+        ldy     zMC
+        lda     (zMap),y
+        sta     zBlk
+        jsr     ShowChar
+        jmp     TrailShow
+@none:  rts
 
 ; Empty block (X, Y).
 UnplotPixel:
@@ -52,8 +97,9 @@ PlotXY:
 ; front screen, there too.
 SetBlock:
         cpy     #ARENA_H
-        bcs     @out
-        sta     zBlk
+        bcc     :+
+        rts
+:       sta     zBlk
         jsr     BlockAddr
         lda     zBlk                    ; the pane's map: a block that's set lights its pixel, one
         beq     @map                    ; pixel to four blocks each way. Nothing puts one out
@@ -99,6 +145,10 @@ SetBlock:
         ora     zScr
         sta     (zMap),y
         sta     zBlk                    ; the character's new code
+        ; fall through
+
+; Put character code zBlk on the front screen if (zMC, zMR) is on it.
+ShowChar:
         lda     zMC
         sec
         sbc     zShownCX
@@ -120,15 +170,22 @@ SetBlock:
         txa
         tay
         lda     zBlk
+        bit     MapOnly
+        bmi     @done
         sta     (zScr),y
 @done:  ldx     zBX
         ldy     zBY
-@out:   rts
+        rts
 
-; Wipe the pane's map for a new round and let plots light it again.
+; Wipe the pane's map for a new round and let plots light it again. With
+; two players the whole arena is on the screen, so the map stays blank.
 RadarClear:
+        ldx     #0
+        lda     zAI
+        bne     :+
+        ldx     #$80
+:       stx     RadarOff
         lda     #0
-        sta     RadarOff
         tax
 @wipe:  sta     RADAR_CHARS,x
         inx
@@ -202,4 +259,8 @@ ScrRowHi:       .repeat ARENA_ROWS, row         ; screen A; add zFrontHi for B
 
         .segment "BSS"
 
-RadarOff:       .res 1                  ; bit 7 set: plots leave the pane's map alone (the crash's debris)
+RadarOff:       .res 1                  ; bit 7 set: plots leave the pane's map alone (the crash's debris, two players)
+MapOnly:        .res 1                  ; bit 7 set: SetBlock leaves the screen alone
+TrailCount:     .res 1                  ; trail blocks waiting for TrailShow
+TrailX:         .res TRAIL_MAX
+TrailY:         .res TRAIL_MAX

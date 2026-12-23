@@ -17,6 +17,7 @@ MID_Y           = $40                   ; ...and the side ones
 LAST_X          = $FF
 LAST_Y          = ARENA_H - 1
 WALL_DEPTH      = 3                     ; blocks
+DUEL_START      = 8                     ; blocks from the one-screen arena's edge to a cycle's start
 
         .segment "CODE"
 
@@ -122,8 +123,18 @@ LineStep:
         rts
 
 ; A solid wall of blocks round the edge of the map, WALL_DEPTH blocks deep
-; so there's room on it for the studs.
+; so there's room on it for the studs. With two players it goes round the
+; one-screen arena, two blocks deep in the view and two more outside it for
+; when a crash shakes the view.
 DrawBorder:
+        lda     zAI
+        bne     @big
+        lda     #<DuelBorder
+        sta     zPtr
+        lda     #>DuelBorder
+        sta     zPtr + 1
+        jmp     DrawRects
+@big:
         lda     #BLOCK_WALL
         sta     zPlotState
         ldx     #0
@@ -206,7 +217,9 @@ SetArenaColours:
 ; one and after the last it's the first again. Arena 0 is the classic one,
 ; the Oric's four random wedges. The rest are designed: a list of solid
 ; rectangles of wall, four bytes each (left, top, right, bottom, in blocks),
-; ending with $FF. Set ArenaNo to $FF before a game's first round.
+; ending with $FF. Set ArenaNo to $FF before a game's first round. Two
+; players have a set of their own, the same five ideas on one screen, where
+; the classic one is an open floor.
 DrawArena:
         ldx     ArenaNo
         inx
@@ -214,7 +227,14 @@ DrawArena:
         bcc     :+
         ldx     #0
 :       stx     ArenaNo
-        txa
+        lda     zAI
+        bne     @big
+        lda     DuelLo,x
+        sta     zPtr
+        lda     DuelHi,x
+        sta     zPtr + 1
+        jmp     DrawRects
+@big:   txa
         bne     :+
         sec                             ; as DrawBorder leaves it: Random adds the carry in, and
         jmp     DrawObstacles           ; the classic arena's wedges should come out as they did
@@ -222,6 +242,10 @@ DrawArena:
         sta     zPtr
         lda     LayoutHi - 1,x
         sta     zPtr + 1
+        ; fall through
+
+; Fill the list of rectangles at zPtr with wall.
+DrawRects:
         lda     #BLOCK_WALL
         sta     zPlotState
 @rect:  ldy     #3
@@ -311,8 +335,27 @@ DrawObstacles:
 
 ; After the Oric's RandomStarts ($0E48): player 1 near the left wall heading
 ; right, player 2 near the right wall heading left, each at a random height
-; 8-119. Both start clear of the side wedges, which reach in 23 blocks.
+; 8-119. Both start clear of the side wedges, which reach in 23 blocks. In
+; the one-screen arena they're DUEL_START blocks in from the edge, at a
+; height from 47 to 78.
 RandomStarts:
+        lda     zAI
+        bne     @p1
+        jsr     Random
+        lda     zRnd3
+        and     #$1F
+        clc
+        adc     #DUEL_TOP + 3
+        sta     zP1Y
+        jsr     Random
+        lda     zRnd2
+        and     #$1F
+        clc
+        adc     #DUEL_TOP + 3
+        sta     zP2Y
+        lda     #DUEL_LEFT + DUEL_START
+        ldx     #DUEL_RIGHT - DUEL_START
+        bne     @place
 @p1:    jsr     Random
         lda     zRnd3
         cmp     #$70
@@ -326,9 +369,9 @@ RandomStarts:
         adc     #$08
         sta     zP2Y
         lda     #$18
-        sta     zP1X
-        lda     #$E7
-        sta     zP2X
+        ldx     #$E7
+@place: sta     zP1X
+        stx     zP2X
         ldx     #IN_RIGHT
         stx     zP1Dir
         inx
@@ -391,6 +434,66 @@ Corners:
         wall    144, 96, 183, 99
         wall    180, 76, 183, 95
         .byte   $FF
+
+; The one-screen arenas. Their walls are a character thick, two blocks, and
+; stay 20 blocks from the arena's edge at each side: the cycles start 8 in.
+.macro  dwall   left, top, right, bottom
+        .assert (left) .mod 2 = 0 .and (top) .mod 2 = 0, error, "a wall starts on an even block"
+        .assert (right) .mod 2 = 1 .and (bottom) .mod 2 = 1, error, "a wall ends on an odd block"
+        .assert (left) >= DUEL_LEFT + 20 .and (right) <= DUEL_RIGHT - 20, error, "a wall is too near where the cycles start"
+        .assert (top) >= DUEL_TOP + 2 .and (bottom) <= DUEL_BOTTOM - 2, error, "a wall is outside the arena"
+        .byte   left, top, right, bottom
+.endmacro
+
+DuelBorder:
+        .byte   DUEL_LEFT - 2, DUEL_TOP - 2, DUEL_RIGHT + 2, DUEL_TOP + 1
+        .byte   DUEL_LEFT - 2, DUEL_BOTTOM - 1, DUEL_RIGHT + 2, DUEL_BOTTOM + 2
+        .byte   DUEL_LEFT - 2, DUEL_TOP + 2, DUEL_LEFT + 1, DUEL_BOTTOM - 2
+        .byte   DUEL_RIGHT - 1, DUEL_TOP + 2, DUEL_RIGHT + 2, DUEL_BOTTOM - 2
+DuelOpen:                               ; 0: nothing inside the wall
+        .byte   $FF
+
+; 1: six square pillars.
+DuelPillars:
+        .repeat 2, row
+        .repeat 3, column
+        dwall   110 + column * 16, 52 + row * 18, 113 + column * 16, 55 + row * 18
+        .endrepeat
+        .endrepeat
+        .byte   $FF
+
+; 2: two broken bars and a block between them.
+DuelBars:
+        dwall   110, 54, 121, 55
+        dwall   134, 54, 145, 55
+        dwall   110, 70, 121, 71
+        dwall   134, 70, 145, 71
+        dwall   124, 60, 131, 65
+        .byte   $FF
+
+; 3: two walls with a gate in each, and a bar between them.
+DuelGates:
+        dwall   114, 50, 115, 57
+        dwall   114, 68, 115, 75
+        dwall   140, 50, 141, 57
+        dwall   140, 68, 141, 75
+        dwall   122, 62, 133, 63
+        .byte   $FF
+
+; 4: four corner pieces.
+DuelCorners:
+        dwall   110, 52, 119, 53
+        dwall   110, 54, 111, 59
+        dwall   136, 52, 145, 53
+        dwall   144, 54, 145, 59
+        dwall   110, 72, 119, 73
+        dwall   110, 66, 111, 71
+        dwall   136, 72, 145, 73
+        dwall   144, 66, 145, 71
+        .byte   $FF
+
+DuelLo:         .byte   <DuelOpen, <DuelPillars, <DuelBars, <DuelGates, <DuelCorners
+DuelHi:         .byte   >DuelOpen, >DuelPillars, >DuelBars, >DuelGates, >DuelCorners
 
 ARENAS          = 5                     ; with the classic one
 LayoutLo:       .byte   <Pillars, <Bars, <Gates, <Corners

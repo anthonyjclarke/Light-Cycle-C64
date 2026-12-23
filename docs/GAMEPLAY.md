@@ -1,8 +1,9 @@
 # How to Play
 
-This is how *Light Cycle C64 Remix* plays at 0.10.0, part way through Phases 2 to 6. The game underneath is still my Oric
-one: the same rounds, lives, scoring and computer player. What's new is where it happens, a scrolling arena several
-screens across. I've played it once by hand in VICE, on the keyboard. The joysticks and the sound are still to check.
+This is how *Light Cycle C64 Remix* plays at 0.11.1, part way through Phases 2 to 7. The game underneath is still my
+Oric one: the same rounds, lives, scoring and computer player. What's new is where it happens, a scrolling arena
+several screens across. I've played it by hand in VICE, on the keyboard, and the sound is fine. The joysticks are
+still to check.
 
 ---
 
@@ -18,7 +19,8 @@ during the demo stops it and brings up the menu.
 
 ![The menu, with the two bikes part way round drawing its frame](images/readme-menu.png)
 
-The two bikes ride round the menu and their trails draw its frame, then they do it again. That's only for show.
+The two bikes ride round the menu and their trails draw its frame, then they do it again, and every 4 seconds a
+white glint crosses the logo. That's only for show.
 
 The menu has a cursor and four rows. Move it with the joystick in port 2 or the cursor keys (up and left need SHIFT,
 as they always do on a C64).
@@ -55,9 +57,9 @@ The volume is fixed at 10.
 
 ![The hi-score table as it starts, every row the Oric's default](images/readme-hiscores.png)
 
-The table holds eight scores, and it comes up after every game that's played out. When the winner is a person with
-a score that beats one of them, the new score is in yellow and the winner types a name: up to eight characters, DEL to go
-back, RETURN to finish. The computer never goes on the table, and nor does a game ended with RUN/STOP.
+The table holds eight scores, and it comes up after every game that's played out. When the winner is a person with a
+score that beats one of them, the new score is in yellow and the winner types a name: up to eight characters, DEL to
+go back, RETURN to finish. The computer never goes on the table, and nor does a game ended with RUN/STOP.
 
 The table is kept in memory, so it's lost when the C64 is switched off. Saving it to disk is still to do.
 
@@ -88,13 +90,12 @@ The arena is 256 blocks across and 128 down, and a block is 4 pixels square. Tha
 three screens wide and three high. The screen shows a 304×153-pixel window onto it that follows player 1, looking
 ahead in the direction the cycle is going.
 
-![The demo: player 1 heading right, the wall and a wedge coming into view](images/block-arena.png)
-
 A wall runs round the outside, and in the middle of each side a V-shaped wedge of random size points inward. The
 walls take a different colour each round: red, blue, purple or green. Player 1 starts near the left wall heading
 right and player 2 near the right wall heading left, each at a random height.
 
-That's the classic arena, and every game starts there. Each round after it moves on to the next of four designed
+That's the classic arena, and every game against the computer starts there. Two players have
+[smaller arenas of their own](#two-players). Each round after it moves on to the next of four designed
 arenas, then back to the classic one.
 
 | Round | Arena   | What's in it                                       |
@@ -106,7 +107,7 @@ arenas, then back to the classic one.
 | 5     | Corners | Four corner pieces round the middle                |
 
 The designed arenas have no wedges, and their walls are the same every time. The radar shows the layout from the
-start of the round.
+start of the round. [The Arenas](ARENAS.md) has a plan of each one.
 
 ![The Pillars arena, with the pillars showing on the radar](images/arena-pillars.png)
 
@@ -120,7 +121,8 @@ Each cycle leaves a trail that never fades, yellow for player 1 and cyan for pla
 you crash: a wall, a wedge, either trail or a bonus block. The test is the block the cycle is about to enter.
 
 Hold boost to go faster. Every so often a bonus block appears somewhere empty, flashes through the Oric's patterns and
-then stays put as an obstacle, 6 blocks square, so the arena slowly fills up. When a cycle crashes, everything stops
+then stays put as an obstacle, 6 blocks square, so the arena slowly fills up. How often depends on
+the [pace](#the-pace). When a cycle crashes, everything stops
 for a moment, the bike goes up in a blast, its trail burns out, the arena flashes and shakes, sparks fly out and clear
 the blocks they cross, and then a new round starts in a fresh arena. If it was player 2 that crashed, the view cuts
 across to show it.
@@ -129,7 +131,9 @@ Each cycle is a little bike, yellow or cyan to match its trail, seen from the si
 and from above when it's heading up or down. The bike's nose is the block that counts. You crash when the nose rides
 into something, never because the bike's picture overlaps a trail beside it.
 
-![The eight bike images: both players, four headings each](images/bike-designs.png)
+The bike drawings are in [Graphics](GRAPHICS.md#the-cycles).
+
+### The Pace
 
 From 0.9.0 the pace is the remix's own and goes up as a game goes on. Each crash ends a round, and the next round is
 15 pixels a second quicker until it reaches 160, where it stays. The menu's PACE setting picks where the first round
@@ -146,6 +150,22 @@ The speeds are in pixels a second. At 160 a cycle crosses the arena in about 6 s
 Boost is a third quicker again, and the other cycle slows a little whilst one boosts. One-player and two-player
 games run at the same pace.
 
+The pace also sets how long it is before the next bonus block. Early rounds have few of them and the later ones have a
+lot more.
+
+| Pace, pixels a second | Wait for a bonus block |
+|:----------------------|:-----------------------|
+| 70                    | 14 seconds             |
+| 85                    | 11 seconds             |
+| 100                   | 8 seconds              |
+| 115                   | 6 seconds              |
+| 130                   | 4 seconds              |
+| 145                   | 3 seconds              |
+| 160                   | 1.6 seconds            |
+
+The wait starts once the last block has finished flashing, which takes another second or two, and boosting shifts it
+slightly. If the spot it picks isn't empty, no block appears and the wait starts again.
+
 ---
 
 ## The Pane
@@ -156,7 +176,7 @@ The four rows under the arena stay put while it scrolls.
 |:-------|:------------------------------------------------|
 | Left   | Player 1's name, score and lives                |
 | Next   | `TIME` for the round                            |
-| Middle | The map of the whole arena                      |
+| Middle | The map of the whole arena, with one player     |
 | Right  | Player 2's name, score and lives                |
 
 The map is the arena at one pixel to four blocks, drawn in the round's wall colour. It shows the walls and their
@@ -183,13 +203,30 @@ without meeting, and the computer usually ends a round by running into a wall or
 
 `TIME` counts up while a round is played. When a cycle crashes, the other player scores `TIME` + 200, `TIME` starts
 again from 0 and the crashed player loses one of their 5 lives. When either player has no lives left, the higher score
-wins and a tie goes to player 1. The winner's name flashes, then it's back to the intro picture.
+wins and a tie goes to player 1. The winner's name flashes, the hi-score table shows, and
+then it's back to the menu.
 
 ---
 
 ## Two Players
 
-A two-player game runs, but the view only follows player 1, so player 2 is riding blind whenever the cycles are more
-than a screen apart. The map helps a little. How two players share a scrolling arena is open question 8 in
-[Open Questions](UNRESOLVED.md), and the [remix plan](REMIX_PLAN.md#two-players-and-a-scrolling-screen) has the
-approaches I'm weighing up.
+A two-player game is played in arenas that fit on one screen. The view stays put, both cycles are always on it, and
+the pane has no map because there's nothing it could show that you can't already see.
+
+The arena is 72 blocks across and 34 down inside its wall. Player 1 starts near the left wall and player 2 near the
+right, each at a random height. The rounds go through five arenas in order and then start again.
+
+| Round | Arena   | What's in it                                      |
+|:------|:--------|:--------------------------------------------------|
+| 1     | Open    | Nothing inside the wall                           |
+| 2     | Pillars | Six square pillars                                |
+| 3     | Bars    | Two broken bars across, with a block between them |
+| 4     | Gates   | Two walls with a gate in each, and a bar between  |
+| 5     | Corners | Four corner pieces round the middle               |
+
+![The one-screen Pillars arena, with both cycles in view](images/arena-duel.png)
+
+Everything else is the same as against the computer: the pace, boost, bonus blocks, lives and scoring. The arena is a
+lot smaller though, so it plays much quicker. At 100 pixels a second a cycle is across it in about 3 seconds, and at
+160 in under 2. If that's too much, SLOW on the menu starts at 70. I've played it and the pace is
+good as it is. The plans of all five are in [The Arenas](ARENAS.md#two-players).

@@ -10,38 +10,23 @@ What I haven't settled yet about the remix. When one is answered it moves to Res
 |:---|:-----------------------------------------------------------|:---------------|
 | 5  | Which of the Oric's rules change, and what gets added?     | Phase 6        |
 | 6  | Does the PSS name stay on the intro picture?               | Before release |
-| 8  | How do two players share a scrolling arena?                | Now            |
 | 9  | Who writes the music, and in what tracker?                 | Phase 4        |
-| 10 | Resolved 0.6.0: a setting for music, effects or both       | –              |
-| 11 | Resolved 0.9.0: the Oric timing went, pace rises by round  | –              |
 | 12 | Do the program, disk and repo take the Remix name?         | Before release |
-| 13 | Resolved 0.5.0: studded walls (the glow went in 0.8.2)     | –              |
 
 **5.** Part answered on 22-12-2026: designed arenas of walls and pillars are added, played in a set order, all full
 size ([remix plan](REMIX_PLAN.md#the-arenas-as-built)). Several computer cycles, pick-ups, derez and boost energy are
-still to decide.
+still to decide. So are moving objects to avoid, which I added to the plan on 22-12-2026
+([remix plan](REMIX_PLAN.md#proposed-moving-objects-to-avoid)).
 
-**8.** One-screen arenas for two players, split screen, or a shared view. The plan proposes one-screen arenas first.
+**6.** The starting code still has the faithful version's intro picture, which is based on the PSS cassette inlay and
+carries the PSS logo. For the C16 version I decided on my own picture with no publisher's name.
 
 **9.** The plan assumes GoatTracker 2. The tunes could be mine, drafted for me to judge by ear, or someone else's with
 permission.
 From 0.6.0 a placeholder plays: a small player and a four-bar tune, both there only to get the hook in.
 
-**8** is now holding up two-player games: in 0.3.0 the view only follows player 1.
-
-**11.** Resolved in 0.9.0. The Oric's speeds were too slow for a scrolling arena even at its fastest setting, so the
-pace is now the remix's own: 100 pixels a second in the first round, rising to 160 by the fifth. The numbers are a
-first go and want tuning by play.
-
-**12.** The program is still `lightcycle-c64.prg`, and the folder and README title are Light Cycle C64.
-
-**13.** A character's picture can only depend on its own four blocks, and it has black, yellow, cyan and the wall
-colour to use. Within that: 45° wedges drawn as slopes, a two-block wall with a pattern of its own, and grid lines
-or more dots in place of the one dot. A second set has textured walls in two colours, a glow behind the grid and
-sprite ornaments. The mock-ups are in the [remix plan](REMIX_PLAN.md#dressing-the-edges).
-
-**6.** The starting code still has the faithful version's intro picture, which is based on the PSS cassette inlay and
-carries the PSS logo. For the C16 version I decided on my own picture with no publisher's name.
+**12.** The program is still `lightcycle-c64.prg`, the disk is `LIGHT CYCLE` and the repo is `Light-Cycle-C64`. The
+docs already use the full name.
 
 ---
 
@@ -55,12 +40,26 @@ carries the PSS logo. For the C16 version I decided on my own picture with no pu
 | 2  | Does the crash test stay on the trail?                | Yes, the block being entered    | 21-12-2026 |
 | 3  | Which two colours do both bikes share?                | White and dark grey             | 21-12-2026 |
 | 10 | How are the SID's voices shared during a game?        | A setting: music, effects, both | 22-12-2026 |
+| 11 | Does the pace stay on the Oric's timing?              | No, its own, rising by round    | 22-12-2026 |
+| 13 | What goes on the walls and the grid?                  | Studs; the glow came out        | 21-12-2026 |
+| 8  | How do two players share a scrolling arena?           | They get one-screen arenas      | 23-12-2026 |
 
-4 and 7 are subject to the Phase 1 scroll test holding up when I try it by hand ([remix plan](REMIX_PLAN.md)).
+4 and 7 rested on the Phase 1 scroll test, which held up, and the game has run on the scrolling arena since 0.3.0
+([remix plan](REMIX_PLAN.md#phase-1-the-scroll-test)).
+
+On 8, they're built in 0.11.0 ([remix plan](REMIX_PLAN.md#one-screen-arenas-as-built)). Split screen could still come
+later. I've played it since and the pace is right. Bonus blocks were too frequent, and from 0.11.1 how often
+they come depends on the pace.
 
 On 10, "both" is the tune on two voices and the crash on the third, with no engine drones. Whether one engine should
 share that third voice with the crash is still to try. From 0.10.0 the setting is the SOUND row on
 the menu.
+
+On 11, the Oric's speeds were too slow for a scrolling arena even at their fastest. A game starts at 70, 100 or 130
+pixels a second, by the menu's PACE setting, and rises to 160. I've played it and the pace is good.
+
+On 13, the studs came in at 0.5.0 with a glow behind the grid, and the glow came out again in 0.8.2. The other mock-ups
+are in the [remix plan](REMIX_PLAN.md#dressing-the-edges).
 
 On 1, I'd settled on 24×8 for every heading, but a sprite is only 21 lines tall, so the bike seen from above is 8×20.
 
@@ -69,4 +68,4 @@ On 1, I'd settled on 24×8 for every heading, but a sprite is only 21 lines tall
 ## Not Tested
 
 The keyboard, joysticks and SID sounds had never been tried by hand when the faithful version was frozen. That's still
-the case for the code here.
+the case for the joysticks here. I've played the remix on the keyboard, and the sound is fine.

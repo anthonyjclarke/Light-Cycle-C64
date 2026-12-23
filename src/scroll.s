@@ -31,7 +31,7 @@
 
         .import SetPlainIrq, ArenaWall, MapRowLo, MapRowHi, Random
         .import MusicPlay, MusicOn
-        .export InitScroll, ClearMap, ArenaOn, ArenaOff, ArenaHide, ViewUpdate, ViewSnap, ViewShake
+        .export InitScroll, ClearMap, ArenaOn, ArenaOff, ArenaHide, ViewUpdate, ViewSnap, ViewShake, BikeShapes
         .export BikeSrcLo, BikeSrcHi
         .exportzp zBlast, zBlastWho, zFlash, zShard
         .exportzp zShownCX, zShownCY, zFrontHi, zArenaOn
@@ -118,6 +118,7 @@ zWX:            .res 2                  ; a cycle's world pixel position
 zWY:            .res 2
 zWho:           .res 1
 zShift:         .res 1
+zBikeImg:       .res 2                  ; image each bike should have, or $FF: it isn't on
 zBikeKey:       .res 2                  ; heading and lines of the shape each bike has now
 zBikeSrc:       .res 2
 zBikeDst:       .res 2
@@ -624,6 +625,8 @@ IrqSplit:
 
 ; Once a tick: move the view toward player 1, redraw if it has crossed a
 ; character boundary, place the sprites, and hand the lot to the interrupt.
+; The bikes' shapes aren't part of the lot: they're copied straight into
+; the sprites, so BikeShapes has to be called once the interrupt has been.
 ViewUpdate:
         ldy     #0
         jsr     AimAt
@@ -689,6 +692,7 @@ ViewShake:
         beq     @place
 @draw:  jsr     Redraw
 @place: jsr     PlaceSprites
+        jsr     BikeShapes
         lda     #1
         sta     zReady
         ldx     #0
@@ -709,11 +713,22 @@ ViewSnap:
         bpl     @take
         jsr     ViewRegisters
         jsr     Redraw
-        jmp     Commit
+        jsr     Commit
+        jmp     BikeShapes
 
 ; zTgt = where the view should be for player Y: centred on the cycle and
-; pushed LEAD pixels the way it's heading, kept inside the map.
+; pushed LEAD pixels the way it's heading, kept inside the map. With two
+; players it's always the one-screen arena.
 AimAt:
+        lda     zAI
+        bne     @follow
+        ldx     #3
+@duel:  lda     DuelView,x
+        sta     zTgt,x
+        dex
+        bpl     @duel
+        rts
+@follow:
         jsr     CycleWorld
         ldx     zP1Dir,y
         ldy     DirIndex,x
@@ -978,6 +993,9 @@ PlaceSprites:
         sta     zPendSprMsb
         sta     zPendSprOn
         sta     zPendSprExp
+        lda     #$FF
+        sta     zBikeImg
+        sta     zBikeImg + 1
         ldy     #1
 @cycle: sty     zWho
         jsr     CycleWorld
@@ -1024,7 +1042,7 @@ PlaceSprites:
         clc
         adc     BikeY,y
         sta     zPendSprY,x
-        jsr     BikeShape
+        sty     zBikeImg,x
         lda     zDiff
         clc
         adc     BikeX,y
@@ -1042,6 +1060,8 @@ PlaceSprites:
         dey
         bpl     @cycle
 
+        lda     zAI                     ; no map with two players
+        beq     @nodots
         ldx     #1                      ; the dots on the pane's map
 @dot:   txa
         asl     a
@@ -1067,6 +1087,7 @@ PlaceSprites:
         ora     #$0C
         sta     zPendSprOn
 :
+@nodots:
 
         lda     zShard                  ; the shards of a crash: four pieces flying out from the
         bne     :+                      ; crashed bike, zShard pixels from it so far
@@ -1158,6 +1179,16 @@ PlaceSprites:
         jmp     @shard
 :       rts
 
+; Give each bike that's on the shape PlaceSprites chose for it.
+BikeShapes:
+        ldx     #1
+@bike:  ldy     zBikeImg,x
+        bmi     :+
+        jsr     BikeShape
+:       dex
+        bpl     @bike
+        rts
+
 ; Give bike X the shape for heading Y at sprite line zPendSprY,x, with
 ; only the lines that are above the gap. Keeps X and Y.
 BikeShape:
@@ -1244,6 +1275,10 @@ AimYLo:         .byte   <(AIM_Y - LEAD), <AIM_Y, <(AIM_Y + LEAD), <AIM_Y
 AimYHi:         .byte   >(AIM_Y - LEAD), >AIM_Y, >(AIM_Y + LEAD), >AIM_Y
 DirIndex:       .byte   0, 1, 3, 0, 2, 0, 0, 0, 0       ; from IN_RIGHT 1, IN_LEFT 2, IN_DOWN 4, IN_UP 8
 CamMax:         .word   CAM_MAX_X, CAM_MAX_Y
+; The view of the one-screen arena. The view is a line taller than 19 rows of
+; characters. The spare line goes at the top, where it shows the last line of
+; the wall outside, which is black, and it makes the vertical scroll 0.
+DuelView:       .word   DUEL_LEFT * 4, DUEL_TOP * 4 - 1
 BitOf:          .byte   $01, $02
 SpriteShape:    .byte   (SPRITE_SHAPES - $4000) / 64 + BIKE_SHAPE, (SPRITE_SHAPES - $4000) / 64 + BIKE_SHAPE2
                 .byte   (SPRITE_SHAPES - $4000) / 64 + DOT_SHAPE, (SPRITE_SHAPES - $4000) / 64 + DOT_SHAPE
