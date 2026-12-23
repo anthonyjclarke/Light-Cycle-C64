@@ -7,7 +7,9 @@
 ;
 ; - blocked ahead, it takes the way with the most room;
 ; - with a clear run it goes after the other cycle, turning across to it
-;   when it's further away to the side than ahead, if there's room there.
+;   when it's further away to the side than ahead, if there's room there;
+; - when its boost is under half and there's a pick-up on the arena, it goes
+;   for that instead: straight on until it's level with it, then across.
 ;
 ; Room is measured on the map a character (two blocks) at a time: how far
 ; it's clear that way, plus how far it's clear to each side from halfway
@@ -20,7 +22,7 @@
         .include "zp.inc"
 
         .import PixelSet, MapRowLo, MapRowHi
-        .import BoostLeft
+        .import BoostLeft, PickupUp, PickupX, PickupY
         .export ComputerAI, AIBoost
 
 AI_BOOST_RANGE  = $1E                   ; boost while 30+ blocks away on either axis
@@ -30,6 +32,8 @@ RAY_MAX         = 16                    ; characters it measures each way
 HUNT_WAIT       = 12                    ; blocks between turns toward the other cycle
 HUNT_MIN        = 8                     ; blocks to the side before one is worth it
 HUNT_ROOM       = 32                    ; the least room to turn into for one
+FETCH_BELOW     = BOOST_MAX - PICKUP_BOOST      ; the energy it goes for a pick-up under: it has room for all of it
+FETCH_RANGE     = 24                    ; and how near it has to be, in blocks each way
 
 ; The line drawing's variables are free during play.
 RayCol          = zLX0                  ; a map column, and the row after it
@@ -120,16 +124,62 @@ ComputerAI:
         lda     zInput
         beq     @done                   ; nowhere to turn: carry on and hope
         cmp     zDir
-        bne     Turned
-        lda     #0                      ; ahead was best
+        beq     :+
+        jmp     Turned
+:       lda     #0                      ; ahead was best
         sta     zInput
 @done:  rts
 
 ; A clear run: turn across to the other cycle if that's where it is.
 Hunt:   ldx     zPlayer
         lda     HuntWait,x
-        bne     NoTurn
-        lda     #HUNT_WAIT
+        bne     @stay
+        lda     PickupUp
+        beq     @hunt
+        lda     BoostLeft,x
+        cmp     #FETCH_BELOW
+        bcs     @hunt
+        lda     PickupX                 ; go for the pick-up: aim at the middle of it
+        adc     #2                      ; (C is clear)
+        sta     zOppX
+        lda     PickupY
+        adc     #2
+        sta     zOppY
+        jsr     DistX
+        cmp     #FETCH_RANGE
+        bcs     @far
+        jsr     DistY
+        cmp     #FETCH_RANGE
+        bcs     @far
+        lda     zDir                    ; until it's level with it there's nothing to do. That's
+        cmp     #IN_DOWN                ; nearly always the answer, so it comes first
+        bcs     :+
+        jsr     DistX
+        jmp     :++
+:       jsr     DistY
+:       cpx     zDir
+        bne     :+
+        cmp     #2
+        bcs     @stay
+:       jsr     FindOther
+        lda     Across
+        cmp     #3
+        bcc     @stay                  ; in line with it already
+        ldx     zPlayer
+        lda     #HUNT_WAIT              ; if there isn't room, don't measure it again at every block
+        sta     HuntWait,x
+        bne     @go
+@stay:  rts
+@far:   lda     zPlayer                 ; too far to be worth it: back to the other cycle
+        eor     #1
+        asl     a
+        tax
+        lda     zP1X,x
+        sta     zOppX
+        lda     zP1Y,x
+        sta     zOppY
+        ldx     zPlayer
+@hunt:  lda     #HUNT_WAIT
         sta     HuntWait,x
         jsr     FindOther
         lda     Across

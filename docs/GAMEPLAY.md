@@ -1,6 +1,6 @@
 # How to Play
 
-This is how *Light Cycle C64 Remix* plays at 0.15.0, part way through Phases 2 to 7. The game underneath is still my
+This is how *Light Cycle C64 Remix* plays at 0.16.0, part way through Phases 2 to 7. The game underneath is still my
 Oric one: the same rounds, lives and scoring. What's new is where it happens, a scrolling arena several screens
 across, and a computer player that puts up more of a fight. I've played it by hand in VICE, on the keyboard, and the
 sound is fine. The joysticks are still to check.
@@ -158,6 +158,25 @@ whilst you don't. Each round starts with a full one.
 If you use it all, boost cuts out and won't come back until you let go of the button. You can use what's there at any
 time and don't have to wait for a full bar. In a two-player arena 64 blocks is nearly the whole way across.
 
+### Pick-Ups
+
+From 0.16.0 there are boost pick-ups, a bolt in a glowing ring. Ride over one and it puts half a bar back. Either
+player can take it, so you can grab one just to stop the other cycle having it. With one player it also has a dot on
+the pane's map, which stays lit where the cycles' dots flash.
+
+There's only ever one at a time. If nobody takes it, it blinks, goes, and another turns up somewhere else.
+
+| What                         | At 100 pixels a second | At 160       |
+|:-----------------------------|:-----------------------|:-------------|
+| The first one in a round     | After 2.6 seconds      | 1.6 seconds  |
+| How long it stays            | 15 seconds             | 10 seconds   |
+| Of that, blinking            | 2.6 seconds            | 1.6 seconds  |
+| The next, once one has gone  | After 5 seconds        | 3 seconds    |
+
+Boosting stretches these a little. A pick-up is 4 blocks square and you can't crash into it. Touching the edge with
+the side of the bike is enough. It won't free a boost button that's locked out after running dry, so let go of the
+button first.
+
 ### The Pace
 
 From 0.9.0 the pace is the remix's own and goes up as a game goes on. Each crash ends a round, and the next round is
@@ -204,10 +223,10 @@ The four rows under the arena stay put while it scrolls.
 | Middle | The map of the whole arena, with one player     |
 | Right  | Player 2's name, score, lives and boost         |
 
-The map is the arena at one pixel to four blocks, drawn in the round's wall colour. It shows the walls and their
-wedges, both trails as they're laid, and the bonus blocks as they land, so you can see where the arena is filling up.
-Player 1 is a flashing yellow dot and player 2 a flashing cyan one. Both trails are in the one colour, because a
-character on the text screen can only have one.
+The map is the arena at one pixel to four blocks, drawn in the round's wall colour. It shows the walls and their wedges,
+both trails as they're laid, and the bonus blocks as they land, so you can see where the arena is filling up. A pick-up
+is a steady green and white dot. Player 1 is a flashing yellow dot and player 2 a flashing cyan one. Both trails are in
+the one colour, because a character on the text screen can only have one.
 
 Each life is a small cycle icon, five to start with. Player 1's run from the left and player 2's from the right. The bar
 under them is boost, and it runs down toward the outside edge of the screen.
@@ -225,6 +244,9 @@ there's a moment after each turn when you know where it's going.
 
 It has a boost bar like yours. If you're 30 or more blocks away, up and down or across, and its bar is at least three
 quarters full, it boosts until it's close or the bar runs out. You can see when it has none left.
+
+From 0.16.0 it goes for a pick-up when its bar is under half and the pick-up is within 24 blocks. It leaves the rest
+to you, because when I let it go further it gave up too much ground.
 
 It can still be beaten. It judges room by looking along three lines and doesn't count the space, so it can be led into
 a pocket that looks open from the way in. It doesn't work out where you're heading either, only where you are.
@@ -256,9 +278,9 @@ right, each at a random height. The rounds go through five arenas in order and t
 | 4     | Gates   | Two walls with a gate in each, and a bar between  |
 | 5     | Corners | Four corner pieces round the middle               |
 
-![The one-screen Pillars arena, with both cycles in view](images/arena-duel.png)
+![The one-screen Pillars arena, with both cycles and a pick-up in view](images/arena-duel.png)
 
-Everything else is the same as against the computer: the pace, boost, bonus blocks, lives and scoring. The arena is a
-lot smaller though, so it plays much quicker. At 100 pixels a second a cycle is across it in about 3 seconds, and at
-160 in under 2. If that's too much, SLOW on the menu starts at 70. I've played it and the pace is
-good as it is. The plans of all five are in [The Arenas](ARENAS.md#two-players).
+Everything else is the same as against the computer: the pace, boost, pick-ups, bonus blocks, lives and scoring. The
+arena is a lot smaller though, so it plays much quicker. At 100 pixels a second a cycle is across it in about 3 seconds,
+and at 160 in under 2. If that's too much, SLOW on the menu starts at 70. I've played it and the pace is good as it is.
+The plans of all five are in [The Arenas](ARENAS.md#two-players).

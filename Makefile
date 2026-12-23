@@ -32,7 +32,7 @@ SCORES := build/scores.d64
 CFG    := config/game.cfg
 
 # basic_stub must link first so main's CODE starts at $080D (SYS 2061)
-SOURCES := basic_stub.s main.s menu.s intro.s music.s game.s player.s ai.s arena.s explosion.s bonus.s score.s hud.s oric_tables.s \
+SOURCES := basic_stub.s main.s menu.s intro.s music.s game.s player.s ai.s arena.s explosion.s bonus.s pickup.s score.s hud.s oric_tables.s \
            platform.s video.s plot.s scroll.s timing.s input.s sound.s disk.s zp.s
 OBJECTS := $(addprefix build/obj/,$(SOURCES:.s=.o))
 INCLUDES := $(wildcard src/*.inc)

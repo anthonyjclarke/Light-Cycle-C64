@@ -1,7 +1,7 @@
 # Sound and Music
 
 Every sound the Remix makes and the music: what each one is, when the game plays it and the numbers that make it.
-This is how things stand at 0.15.0. The routines are in [the platform layer](PLATFORM_LAYER.md) and the plan for the
+This is how things stand at 0.16.0. The routines are in [the platform layer](PLATFORM_LAYER.md) and the plan for the
 soundtrack is in [the Remix plan](REMIX_PLAN.md).
 
 The Oric game had three sounds, all on its AY chip: the two engines, the rising sweep that starts a round and the
@@ -18,6 +18,7 @@ player are placeholders. I've played with it on and it's fine for now.
 | Player 2's engine | `EngineTone`   | 2          | All through a round                 |
 | The start sweep   | `StartSweep`   | 1 and 2    | As a round starts, 2.6 s            |
 | The crash         | `ExplosionSfx` | 3          | A cycle hits something              |
+| A pick-up         | `PickupSfx`    | 3          | A cycle takes one                   |
 | The tune          | `MusicPlay`    | 1–2 or 1–3 | Intro, menu, and a game if it's set |
 
 The sound effects are in `src/sound.s`, the falling pitch of the crash in `src/explosion.s` and the music in
@@ -70,6 +71,20 @@ The crash is noise on voice 3 with a long decay. The engines go off first, as th
 
 The Remix adds a falling pitch. During the blast the frequency's high byte steps down through 48, 44, 40, 36, 32,
 29, 26, 23 and 20.
+
+### A pick-up
+
+This one is the Remix's own. It's a triangle wave on the crash's voice, which has nothing to do until then. It rises
+for eight frames and dies away.
+
+| Register         | Value  | Meaning               |
+|:-----------------|:-------|:----------------------|
+| Waveform         | `$11`  | Triangle, gate on     |
+| Frequency, high  | 48–76  | 4 higher each frame   |
+| Attack, decay    | `$09`  | 2 ms, 750 ms          |
+| Sustain, release | `$00`  | Decays to silence     |
+
+`ExplosionSfx` sets the voice up again before a crash, since the two want different settings.
 
 ---
 

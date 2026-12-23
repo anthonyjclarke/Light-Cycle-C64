@@ -15,7 +15,7 @@
         .include "hw.inc"
         .include "zp.inc"
 
-        .import Random, PixelSet, PlotXY, UnplotPixel
+        .import Random, PixelSet, PlotXY, UnplotPixel, PickupClash
         .import BonusGfx, BonusFrameOfs
         .export BonusBlocks, SetBonusWait
 
@@ -68,8 +68,10 @@ BonusBlocks:
         bcs     @row
         adc     #$12
         sta     zBonusRow               ; y 18-113
-@test:                                  ; the 6x6 area must be empty
+@test:                                  ; the 6x6 area must be empty, with no pick-up on it
         jsr     BlockLeft
+        jsr     PickupClash
+        bcs     ResetBonus
         lda     #6
         sta     zTmp2
         ldy     zBonusRow

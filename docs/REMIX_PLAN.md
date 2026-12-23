@@ -256,7 +256,7 @@ it could go, each one independent of the others.
 | Designed arenas   | Walls, pillars and mazes as map data             |
 | Arena sizes       | From one screen up to the full 3×3 world         |
 | Derez             | A crashed cycle's trail is wiped from the arena  |
-| Pick-ups          | Replace bonus blocks: speed, shield, score       |
+| Pick-ups          | Boost done in 0.16.0; shield and score are ideas |
 | Moving objects    | Baddies roaming the arena, to be dodged          |
 | Boost energy      | Done in 0.15.0                                   |
 | Smarter computer  | Done in 0.13.0                                   |
@@ -286,10 +286,10 @@ cleared where it was, with a sprite drawn over them. Then hitting one is an ordi
 round it without any new code. The other way is to compare positions each tick, which keeps the map clean but means
 teaching the computer player about them separately.
 
-Sprites 4 to 7 are free outside a crash, which gives up to four baddies in view before anything has to be shared.
-They'd need their blocks kept off the pane's map, or shown on it as dots of their own. The program has about 2,200
-bytes left and the game loop is already near what the C64 can run at the top pace, so how many there are and how
-often they move has to be measured.
+Sprites 6 and 7 are free outside a crash, and from 0.16.0 the pick-up has 4 and 5. That's two baddies in view before
+anything has to be shared. They'd need their blocks kept off the pane's map, or shown on it as dots of their own. The
+program has about 1,450 bytes left and the game loop is already near what the C64 can run at the top pace, so how many
+there are and how often they move has to be measured.
 
 Still to decide, when I come to it:
 
@@ -312,11 +312,11 @@ wall, because the cycles start 24 blocks in at any height. The assembler checks 
 
 Each round moves to the next arena and every game starts on the classic one. The demo runs four rounds, so it shows
 the first four. Two players have [one-screen arenas](#one-screen-arenas-as-built) from 0.11.0. Other sizes are left for
-later. Several computer cycles, pick-ups and derez aren't started.
+later. Several computer cycles and derez aren't started.
 
 The program was nearly full by then: about 70 bytes were left below `$4000` at 0.8.0, and about 190 once the glow came
 out in 0.8.2. Moving the intro picture's data to the RAM at `$A000` in 0.10.0 made the room for the menu, and there's
-about 2,200 bytes free at 0.15.0.
+about 1,450 bytes free at 0.16.0.
 
 ### The Pace As Built
 
@@ -378,6 +378,34 @@ when they boosted nearly all the time, because the loop runs more often when nob
 it's 3.7%. PAL has longer frames and comes out at about 1.5%.
 
 How it feels is still to find out, and so is whether 64 blocks is the right size.
+
+### Pick-Ups As Built
+
+I picked this next on 23-12-2026, because boost that runs out gives a pick-up something to do. There's one kind, worth
+half a bar (`PICKUP_BOOST` in `hw.inc`), one on the arena at a time, and either player can take it. The bonus blocks
+stay as they were. The original idea was for pick-ups to replace them.
+
+It's a sprite and isn't in the block map, so the crash test and the computer's steering don't know it's there. A cycle
+takes it by position, checked each time it reaches a block. The spot has to be empty with a character clear all round.
+Trails can still wall one in, so it goes after 1,536 frames of the game loop. That's long enough to ride
+384 blocks, one and a half times across the arena. The times are at the top of `src/pickup.s`.
+
+At first the computer went for a pick-up wherever it was, and it played worse for it. This is how many rounds it won
+in VICE against the Oric's computer, by how far away a pick-up could be:
+
+| How far it would go | Rounds won | Out of |
+|:--------------------|:-----------|:-------|
+| Not at all          | 66         | 78     |
+| 16 blocks           | 68         | 82     |
+| 24 blocks           | 73         | 81     |
+| 40 blocks           | 71         | 87     |
+| Any distance        | 48         | 75     |
+
+I kept 24 (`FETCH_RANGE` in `src/ai.s`). Apart from the last row they're too close to call, so going for the near ones
+costs it nothing.
+
+With the computer riding both cycles at the top pace, about 1.8% of frames overrun on PAL and 4.6% on NTSC. Before
+pick-ups it was 1.5% and 4.2%.
 
 ---
 
@@ -622,8 +650,8 @@ The Oric's explosion, 32 blocks flying out from the crash, looked small on an ar
 flash and a shake on top, and in play that still wasn't enough, so 0.4.2 goes further: a hit pause, a bigger
 blast, four shards, a burning trail and a falling noise. [Graphics](GRAPHICS.md#the-crash) has each part.
 
-The shards use sprites 4 to 7, which nothing else needs yet. More than two bikes would want those sprites back. I've
-since played it with the sound on, and it works.
+The shards use sprites 4 to 7, which nothing else needed then. From 0.16.0 the pick-up borrows two of them. More than
+two bikes would want those sprites back. I've since played it with the sound on, and it works.
 
 Checked from headless captures on PAL: the bike sits on its trail, both headings draw, and with the view pushed so
 player 1 rides along its foot the bike is cut off cleanly at the last arena line with nothing in the gap. I haven't
@@ -781,5 +809,5 @@ It cost about 130 bytes, because nearly all of it was there for the menu. The ro
 fit inside the frame.
 
 The rest aren't built. A heading in big letters needs its own characters drawn by `scripts/make_logo.py`, and there
-are about 65 free font codes left for it. The fanfare needs the music player to take a second tune. The program has
-about 2,200 bytes left.
+are about 65 free font codes left for it. The fanfare needs the music player to take a second tune. The program had
+about 2,200 bytes left then.

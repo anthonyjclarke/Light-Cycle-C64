@@ -78,9 +78,13 @@ and 3 are their dots on the pane's map, which `ViewUpdate` places at each cycle'
 puts the map's 32 characters at `RADAR_COL` and `HudRound` colours them each round. The map itself is drawn by
 `SetBlock` in `plot.s`, which lights a pixel of it for every block set unless `RadarOff` has bit 7 set.
 
+Sprites 4 to 7 are the shards of a crash. Until there is one, sprite 4 is the boost pick-up and sprite 5 its dot on the
+pane's map. The pick-up isn't in the block map, so nothing can crash into it. `pickup.s` decides where it is and who
+has reached it, and `PlacePickup` in `scroll.s` shows it.
+
 | Address       | Use                                                        |
 |:--------------|:-----------------------------------------------------------|
-| `$4000–$43FF` | Sprite shapes: 0 and 2 the bikes, 1 the map dot, 3 a shard |
+| `$4000–$43FF` | Shapes: 0, 2 bikes, 1 map dot, 3 shard, 4 pick-up          |
 | `$4400–$47FF` | Text screen; rows 20–23 are the pane                       |
 | `$4800–$4FFF` | Font; life icon `$1E`, map `$C0–$DF`, boost bar `$E7–$EE`  |
 | `$5000–$57FF` | Block characters                                           |
@@ -200,6 +204,7 @@ Each Oric effect has its SID equivalent in `sound.s`; the mapping is written up 
 | `EngineTone`   | `EngineSound`          | X = player, A = 0 boosting / 1 normal; keeps Y    |
 | `StartSweep`   | `StartSweep`           | Blocking ~2.6 s rise; leaves engines on           |
 | `ExplosionSfx` | `Explosion`'s AY table | Engines off, noise burst with long decay          |
+| `PickupSfx`    | –                      | A = ticks left of the rise; keeps X and Y         |
 
 The music is new in the remix and has no Oric routine behind it (`music.s`). The player and its one tune are
 placeholders; the three routines are the hook the real player will sit behind.

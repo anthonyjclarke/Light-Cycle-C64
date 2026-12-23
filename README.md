@@ -1,6 +1,6 @@
 # Light Cycle C64 Remix
 
-![Release v0.15.0](docs/images/badges/release.svg)
+![Release v0.16.0](docs/images/badges/release.svg)
 ![Platform Commodore 64](docs/images/badges/platform.svg)
 ![Video PAL and NTSC](docs/images/badges/video.svg)
 ![Toolchain cc65](docs/images/badges/toolchain.svg)
@@ -9,7 +9,7 @@
 
 ![The intro picture, carried over from the faithful version](docs/images/readme-intro.png)
 ![The demo a few seconds into a round, with the map in the pane](docs/images/readme-demo.png)
-![Later in the round: player 1 turning in behind player 2, with a wedge on the right-hand wall](docs/images/block-arena.png)
+![Later in the round: player 1 has cut across in front of player 2 and turned back](docs/images/block-arena.png)
 
 The intro picture, then the demo as it is now, in VICE: two computer players on the scrolling arena, with the scores,
 lives and a map of the whole arena in the pane underneath.
@@ -44,11 +44,11 @@ scores, lives and `TIME` sit in a fixed four-row pane under the arena, with a ra
 whole arena: the walls, both trails and where both cycles are. Two-player games have arenas of their own that fit on
 one screen, so both of you can see everything. It runs on PAL and NTSC from the one build.
 
-Underneath, the rules are still the Oric's. The pace is the remix's own and goes up each round. The cycles are
-sprites with a sprite blast when one crashes, the rounds go through five arenas, and there's a menu with a hi-score
-table that's saved to disk. The music hook is in, playing a short placeholder tune, and the menu sets the
-pace and what a game plays: music and effects, music only or effects only. None of the artwork or sound is final.
-I've played it on the keyboard and the sound is fine. The joysticks are still to check.
+Underneath, the rules are still the Oric's. The pace is the remix's own and goes up each round. The cycles are sprites
+with a sprite blast when one crashes, boost runs out and there are pick-ups to top it up, the rounds go through five
+arenas, and there's a menu with a hi-score table that's saved to disk. The music hook is in, playing a short placeholder
+tune, and the menu sets the pace and what a game plays: music and effects, music only or effects only. None of the
+artwork or sound is final. I've played it on the keyboard and the sound is fine. The joysticks are still to check.
 
 What I haven't settled is in the [open questions](docs/UNRESOLVED.md). The
 [remix plan](docs/REMIX_PLAN.md) has every phase and its state, the decisions and the options I weighed up, and the

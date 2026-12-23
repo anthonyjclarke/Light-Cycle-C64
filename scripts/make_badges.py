@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BADGES = [  # file, label, value, colour
-    ('release', 'release', 'v0.15.0', '#007ec6'),
+    ('release', 'release', 'v0.16.0', '#007ec6'),
     ('platform', 'platform', 'Commodore 64', '#6a5acd'),
     ('video', 'video', 'PAL and NTSC', '#4c1'),
     ('toolchain', 'toolchain', 'cc65', '#555'),

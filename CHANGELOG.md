@@ -2,6 +2,22 @@
 
 ---
 
+## [0.16.0] 23-12-2026 – Boost pick-ups
+
+### Added
+
+- Boost pick-ups: a bolt in a ring that puts half a bar back for whichever cycle gets there first. There's one at a
+  time, in one-player and two-player games, with a dot for it on the pane's map. If nobody takes it, it blinks and
+  goes, and another turns up somewhere else.
+- A rising chime when one's taken, unless the music has all three voices.
+- The computer goes for a pick-up when it's within 24 blocks and its bar is under half.
+
+### Changed
+
+- Bonus blocks won't grow on top of a pick-up.
+
+---
+
 ## [0.15.0] 23-12-2026 – Boost runs out
 
 ### Added

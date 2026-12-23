@@ -13,11 +13,12 @@ What I haven't settled yet about the remix. When one is answered it moves to Res
 | 9  | Who writes the music, and in what tracker?                 | Phase 4        |
 | 12 | Do the program, disk and repo take the Remix name?         | Before release |
 
-**5.** Part answered on 22-12-2026: designed arenas of walls and pillars are added, played in a set order, all full
-size ([remix plan](REMIX_PLAN.md#the-arenas-as-built)). Boost energy was added on 23-12-2026
-([remix plan](REMIX_PLAN.md#boost-energy-as-built)). Several computer cycles, pick-ups and derez are
-still to decide. So are moving objects to avoid, which I added to the plan on 22-12-2026
-([remix plan](REMIX_PLAN.md#proposed-moving-objects-to-avoid)).
+**5.** Part answered on 22-12-2026: designed arenas of walls and pillars are added, played in a set order, all full size
+([remix plan](REMIX_PLAN.md#the-arenas-as-built)). Boost energy was added on 23-12-2026 ([remix
+plan](REMIX_PLAN.md#boost-energy-as-built)), and boost pick-ups the same day ([remix
+plan](REMIX_PLAN.md#pick-ups-as-built)). Several computer cycles, derez and any other kinds of pick-up are still to
+decide. So are moving objects to avoid, which I added to the plan on 22-12-2026 ([remix
+plan](REMIX_PLAN.md#proposed-moving-objects-to-avoid)).
 
 **6.** The starting code still has the faithful version's intro picture, which is based on the PSS cassette inlay and
 carries the PSS logo. For the C16 version I decided on my own picture with no publisher's name.

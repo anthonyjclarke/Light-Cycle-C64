@@ -1,7 +1,7 @@
 # Graphics
 
 Everything the Remix draws: what each piece is, where its data comes from, which colours it uses and where it sits
-in memory. This is how things stand at 0.15.0. The plan for what the graphics should become is in
+in memory. This is how things stand at 0.16.0. The plan for what the graphics should become is in
 [the Remix plan](REMIX_PLAN.md), and the routines are in [the platform layer](PLATFORM_LAYER.md).
 
 None of this is final artwork. The bikes, the logo and the wall studs were drawn as text in Python scripts while the
@@ -18,6 +18,7 @@ game was being built, and the font is still the C64's own.
 | The two cycles      | Multicolour sprites                 | `scripts/make_bikes.py`                |
 | Crash blast         | Multicolour sprite, four frames     | Worked out in `scripts/make_bikes.py`  |
 | Crash shards        | Four single-colour sprites          | `ShardImage` in `src/scroll.s`         |
+| Boost pick-up       | One single-colour sprite, 16×16     | `PickupImage` in `src/scroll.s`        |
 | The pane            | Hires text                          | The font, plus the pieces below        |
 | Life icon           | One hires character                 | `LifeGlyph` in `src/hud.s`             |
 | The pane's map      | 32 hires characters and two sprites | Drawn as blocks are set                |
@@ -47,7 +48,7 @@ code the collision data as well as the picture.
 The wall colour is picked at random for each round from red, blue, purple and green. The background has to stay
 black, because the switch from the arena to the pane relies on it.
 
-![The arena with its studded wall, a wedge, and both cycles and their trails](images/block-arena.png)
+![Both cycles and their trails, with a studded wedge at the top right](images/block-arena.png)
 
 An empty character carries a grid dot in the wall colour, which is what shows the arena moving when there's nothing
 else in view. The screen shows 38 columns by 20 rows of the map, with the pane's four rows fixed underneath.
@@ -163,7 +164,9 @@ The VIC has eight sprites, and this is who has them.
 | 0      | Player 1's cycle, or its blast | The yellow bike |
 | 1      | Player 2's cycle, or its blast | The cyan bike   |
 | 2–3    | The two dots on the pane's map | –               |
-| 4–7    | The four crash shards          | –               |
+| 4      | The pick-up, or a crash shard  | –               |
+| 5      | Its dot on the map, or a shard | –               |
+| 6–7    | Crash shards                   | –               |
 
 | Shape | Holds                        |
 |:------|:-----------------------------|
@@ -171,6 +174,7 @@ The VIC has eight sprites, and this is who has them.
 | 1     | The map dot                  |
 | 2     | Player 2's bike as it is now |
 | 3     | A shard                      |
+| 4     | A boost pick-up              |
 
 ---
 
@@ -204,6 +208,7 @@ Arena screen B and the intro picture's colours share `$5C00`, which is why the p
 | The life icon         | `LifeGlyph` in `src/hud.s`              | `make`       |
 | An arena              | Its rectangles in `src/arena.s`         | `make`       |
 | A shard               | `ShardImage` in `src/scroll.s`          | `make`       |
+| A pick-up             | `PickupImage` in `src/scroll.s`         | `make`       |
 
 There's no way yet to take these out to CharPad or SpritePad and bring the edited work back, which my Dork's Dilemma
 and Tycoon Tex remixes have. It's proposed in [the Remix plan](REMIX_PLAN.md) and not built.
@@ -215,4 +220,4 @@ and Tycoon Tex remixes have. It's proposed in [the Remix plan](REMIX_PLAN.md) an
 - A font of my own for the menu and the pane.
 - A title picture of my own.
 - An outline sprite over each bike for extra detail, which the plan lists as optional.
-- Anything for pick-ups, which depend on open game questions.
+- Any other kind of pick-up. There's only the boost one, and its colours are `GlowColour` in `src/pickup.s`.

@@ -19,14 +19,15 @@
 ; Boost runs on energy. It drains a unit for every frame of boosting and
 ; comes back a unit every fourth frame without, so a full bar is the same
 ; distance at any pace: BOOST_MAX / 2 blocks. When it runs out boost stops
-; until the button has been let go. Each round starts with a full bar.
+; until the button has been let go. Each round starts with a full bar, and
+; a pick-up puts half of one back (pickup.s).
 
         .include "hw.inc"
         .include "zp.inc"
 
         .import PixelSet, PlotTrail
         .import ReadKeysP1, ReadKeysP2, ComputerAI, AIBoost
-        .import ShowBoost, StepBoost
+        .import ShowBoost, StepBoost, PickupTake
         .export MovePlayer, FillBoost, BoostLeft
 
 BLOCK_PIXELS    = 4
@@ -115,7 +116,8 @@ MovePlayer:
         clc
         adc     #BLOCK_P1
         sta     zPlotState
-        jmp     PlotTrail
+        jsr     PlotTrail
+        jmp     PickupTake
 
 ; Boost for the current cycle if it's asked for and there's some left.
 ; Sets zSlowP1,x: 0 while boosting, 1 otherwise.

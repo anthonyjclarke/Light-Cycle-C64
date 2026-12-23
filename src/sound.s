@@ -21,7 +21,7 @@
 
         .import WaitTicks
         .export InitSound, SetVolume, EnginesOn, EnginesOff, EngineTone
-        .export ExplosionSfx, StartSweep, EffectVoice, SoundMode
+        .export PickupSfx, ExplosionSfx, StartSweep, EffectVoice, SoundMode
 
 ; AY period -> SID frequency value
 .define SIDFREQ(period) (1064250 / (period))
@@ -29,6 +29,7 @@
 ENGINE_NORMAL   = SIDFREQ($05FE)        ; Oric EngineSound, zSlowPn = 1 (~41 Hz)
 ENGINE_BOOST    = SIDFREQ($0480)        ; Oric EngineSound, zSlowPn = 0 (~54 Hz)
 NOISE_FREQ      = $0400                 ; low rumble; AY R6 = $1F (slowest noise)
+WAVE_TRIANGLE   = $10
 WAVE_PULSE      = $40
 WAVE_NOISE      = $80
 GATE            = $01
@@ -123,12 +124,30 @@ EngineTone:
         sta     SID_V1 + 1,x
         rts
 
+; A pick-up taken: a note that rises as A, the ticks of it left, runs down
+; and then dies away. It's on the crash's voice, which is free until then.
+PickupSfx:
+        bit     SoundMode               ; music on all three voices
+        bvs     Quiet
+        asl     a
+        asl     a
+        eor     #$FF
+        sec
+        adc     #$50
+        sta     SID_V3 + 1
+        lda     #$09                    ; attack 2 ms, decay 750 ms to nothing
+        sta     SID_V3 + 5
+        lda     #WAVE_TRIANGLE | GATE
+        sta     SID_V3 + 4
+        rts
+
 ; Engines off, noise burst with a long decay. The Oric's explosion also
 ; turns the tones off (mixer R7 = $07: noise only). Preserves X, Y.
 ExplosionSfx:
         jsr     EnginesOff
         bit     SoundMode               ; music on all three voices: no noise
         bvs     Quiet
+        jsr     EffectVoice             ; a pick-up may have used it
         lda     #WAVE_NOISE             ; gate off first so the envelope restarts
         sta     SID_V3 + 4
         lda     #WAVE_NOISE | GATE      ; gate stays on: decays to sustain 0
