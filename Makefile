@@ -65,8 +65,10 @@ $(D64): $(PRG)
 $(SCORES): | build/obj
 	c1541 -format "lc scores,lc" d64 $@ >/dev/null
 
+# Mode 1 puts the program straight into memory. VICE's default starts it from a disk of its own in drive 8, which
+# clashes with the scores disk (?FILE NOT FOUND).
 run: $(PRG) $(SCORES)
-	x64sc -moncommands build/$(NAME).lbl -8 $(SCORES) -autostart $(PRG)
+	x64sc -moncommands build/$(NAME).lbl -8 $(SCORES) -autostartprgmode 1 -autostart $(PRG)
 
 shots: $(PRG)
 	python3 scripts/capture_screens.py
