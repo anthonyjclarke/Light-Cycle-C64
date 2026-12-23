@@ -56,12 +56,106 @@ What I haven't settled is in the [open questions](docs/UNRESOLVED.md). The
 
 ---
 
-## Playing It
+## Instructions
 
-Any key on the intro picture brings up the menu, where `1`, SPACE or fire starts a game against the computer and `2`
-starts a two-player game. Player 1 steers with `2`, `A`, `W` and `E` or a joystick in port 2, and player 2 with `@`,
-right `SHIFT`, `:` and `;` or a joystick in port 1. RUN/STOP ends a game. [How to Play](docs/GAMEPLAY.md) has all the
-controls, the rules, the scoring and what the pane shows.
+*Written the way it would be on the inlay card, if the remix had come on a cassette. The box is a mock-up, laid out like
+my 1985 C16 games, and there's a picture of [the whole card](docs/mockups/cassette-inlay.png) as well.*
+
+![A mock-up of the remix as a boxed C64 cassette, with the tape beside the case](docs/mockups/cassette-boxed.png)
+
+**LIGHT CYCLE: C64 REMIX**
+
+Commodore 64 · 1 or 2 players · Keyboard or joysticks
+
+**You can't stop. You can't go back. All you can do is turn.**
+
+The gates are shut and there are two cycles in the arena. Behind each one runs a solid wall of light, and it stays
+there until somebody hits it. Every turn you make leaves less room to ride in, for the other rider and for you. Box
+them in before they box you in, and keep some boost for when it goes wrong.
+
+### Loading
+
+Put the disk in the drive and type:
+
+```text
+LOAD"LIGHT CYCLE",8
+RUN
+```
+
+Press RETURN after each line, and wait for `READY.` before typing `RUN`. Leave the disk in the drive while you play,
+because your hi-scores are saved on it.
+
+### Starting a Game
+
+Press any key at the title picture and the menu appears.
+
+| Press            | To                                        |
+|:-----------------|:------------------------------------------|
+| `1` or SPACE     | Ride against the computer                 |
+| `2`              | Ride against a friend                     |
+| `M`              | Choose music, effects or both             |
+| Cursor keys      | Move round the menu and change a setting  |
+| RETURN           | Start the game the cursor is on           |
+| RUN/STOP         | Give up and go back to the menu           |
+
+A joystick in port 2 works the menu too. New riders should set PACE to SLOW. FAST is for people who've done this before.
+
+### Controls
+
+|       | Player 1, yellow | Player 2, cyan |
+|:------|:-----------------|:---------------|
+| Up    | `2`              | `@`            |
+| Down  | `A`              | Right `SHIFT`  |
+| Left  | `W`              | `:`            |
+| Right | `E`              | `;`            |
+| Boost | `R`              | `L`            |
+| Stick | Port 2           | Port 1         |
+
+Fire on the joystick is boost. Player 1 starts on the left and player 2 on the right. If you're riding alone, the
+computer is player 2.
+
+### The Arena
+
+Against the computer the arena is over three screens wide, and the view follows you round it. Keep an eye on the map at
+the bottom of the screen: you're the yellow dot, and the cyan one is coming for you. Two players share a single screen,
+so there's nowhere to hide.
+
+There are five layouts for each game and you move on to the next after every crash. The pace goes up each round as well,
+until it reaches top speed.
+
+| Look out for      | What it does                                 |
+|:------------------|:---------------------------------------------|
+| Walls and pillars | Solid. Hit one and you crash                 |
+| Trails            | Just as solid, and that includes your own    |
+| Flashing blocks   | Land in empty spaces, then stay there        |
+| A bolt in a ring  | Safe. Ride over it for half a bar of boost   |
+
+More blocks come in the later rounds.
+
+### Boost
+
+Hold boost and your cycle goes a third faster. The bar under your lives shows how much is left, and it fills up again
+when you let go. Run it right down and boost cuts out until you release the button.
+
+Bolts don't wait for ever. When one starts to blink it's about to go, and another will turn up somewhere else.
+
+### Scoring
+
+You have five lives each. When a cycle crashes, the other rider scores the `TIME` on the clock plus 200, so a long round
+is worth more than a short one. When either rider runs out of lives the higher score wins. Win
+with a score that beats one of the eight on the hi-score table and you can put your name on it.
+
+### Riding Tips
+
+- Let go of boost just before the bar runs out and it's there again as soon as you need it.
+- Take a bolt even when your bar is full. The other rider can't have it then.
+- The computer turns toward open space, but it only looks along straight lines. Lead it into a pocket.
+- Ask for your turn slightly early. Your cycle takes it at the next block.
+
+**Written by A.J. Clarke.** The original *Light Cycle* was written for the Oric-1 in 1983.
+
+That's the inlay. [How to Play](docs/GAMEPLAY.md) has the full rules, with the speeds, the timings and how the computer
+plays.
 
 ---
 
