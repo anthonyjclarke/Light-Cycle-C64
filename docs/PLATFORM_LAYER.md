@@ -110,6 +110,8 @@ These are in `menu.s`, new in the remix. The Oric asked its questions one at a t
 | `Menu`         | Shows the menu; A = `zAI`, 3 if idle, 1 for back to the title |
 | `InitHiscores` | Fills the table with the default entry                        |
 | `ShowHiscores` | The table on the text screen                                  |
+| `HiscoreStep`  | A frame of its ride, glint and flash; nothing if it isn't up  |
+| `HiscoreGone`  | Puts the bikes away when the table goes                       |
 | `HiscoreEntry` | A = winner or `$FF`: adds the score, takes a name; C = shown  |
 
 The logo is characters `$40–$57` and the trail pieces `$E0–$E6`, both generated into `logo.inc` by `make logo` and
@@ -132,8 +134,9 @@ screen codes.
 | `DiskOff`    | Closes the files and puts all that back                            |
 
 The file is 130 bytes: a version byte (1), the table's 128 bytes and a checksum. A file with the wrong version or
-checksum is ignored. Before and after writing, the drive's own message is read, which is how a protected or full disk
-is noticed.
+checksum is ignored. The bikes round the table are turned off whilst it saves, because sprites take time from the
+processor and the KERNAL's timing with the drive is tight. Before and after writing, the drive's own message is read,
+which is how a protected or full disk is noticed.
 
 The KERNAL turns interrupts on for itself and its handler knows nothing of the VIC's, so the frame interrupt has to be
 off for the whole transfer. That means `zTick` stops and so does the music. The game's variables run a few bytes past

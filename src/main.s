@@ -25,6 +25,7 @@
         .import MusicInit, MusicStop, SoundMode, ArenaNo
         .import ScoreP1
         .import Menu, MenuInit, PaceSet, InitHiscores, LoadHiscores, ShowHiscores, HiscoreEntry
+        .import HiscoreStep, HiscoreGone
         .import DiskDevice
         .export Start
 
@@ -273,15 +274,21 @@ Demo:
         jmp     SetVolume
 
 ; Wait up to A seconds, or until a key or fire once fire has been let go.
-; Returns carry set if it was a key or fire.
+; Returns carry set if it was a key or fire. Keeps the hi-score
+; table moving if that's what is up, and puts its bikes away afterwards.
 WaitAny:
+        jsr     WaitQuiet
+        jmp     HiscoreGone             ; keeps the carry
+WaitQuiet:
         sta     TitleSecs
 @held:  jsr     WaitTick
+        jsr     HiscoreStep
         jsr     ReadFire
         bcs     @held
 @sec:   lda     #50
         sta     TitleTicks
 @tick:  jsr     WaitTick
+        jsr     HiscoreStep
         jsr     ReadFire
         bcs     @done
         jsr     GetKey                  ; Z clear for a key (A isn't 0 without one)

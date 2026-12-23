@@ -2,6 +2,18 @@
 
 ---
 
+## [0.14.0] 23-12-2026 – The hi-score table matches the menu
+
+### Changed
+
+- The hi-score table has the menu's logo with its glint, the grid dots, and the two bikes riding round to draw the
+  frame. The rows are closer together to fit inside it.
+- First, second and third are gold, silver and bronze, and the rest are grey.
+- A new entry flashes whilst the name is typed and until the table goes.
+- The bikes stop and disappear for the moment it takes to save to disk, then carry on.
+
+---
+
 ## [0.13.0] 23-12-2026 – A smarter computer player
 
 ### Changed

@@ -1,7 +1,7 @@
 # Graphics
 
 Everything the Remix draws: what each piece is, where its data comes from, which colours it uses and where it sits
-in memory. This is how things stand at 0.13.0. The plan for what the graphics should become is in
+in memory. This is how things stand at 0.14.0. The plan for what the graphics should become is in
 [the Remix plan](REMIX_PLAN.md), and the routines are in [the platform layer](PLATFORM_LAYER.md).
 
 None of this is final artwork. The bikes, the logo and the wall studs were drawn as text in Python scripts while the
@@ -139,7 +139,9 @@ The frame round the menu is drawn by the two bike sprites riding round it, leavi
 yellow along the top and down the right, cyan along the bottom and up the left. The grid dots inside the frame and
 the six trail pieces are characters `$E0–$E6`. The menu uses sprites 0 and 1 and the arena's own two bike shapes.
 
-The hi-score table is plain text. Both screens are pictured in [How to Play](GAMEPLAY.md#starting-a-game).
+The hi-score table has the same logo, dots and frame. Its first three rows are yellow, light grey and orange for gold,
+silver and bronze, the rest are grey, and a new entry runs through white, yellow, orange and red. Both screens are
+pictured in [How to Play](GAMEPLAY.md#starting-a-game).
 
 ---
 

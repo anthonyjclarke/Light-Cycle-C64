@@ -9,7 +9,7 @@
 ; The hi-score table is eight entries of an 8-character score and an
 ; 8-character name. A human winner whose score beats an entry types a name,
 ; and then the table is saved to disk. It's loaded again at the start
-; (disk.s).
+; (disk.s). It has the menu's logo, dots and frame round it.
 
         .include "hw.inc"
         .include "zp.inc"
@@ -17,7 +17,7 @@
         .import ClearText, TextOn, PrintText, WaitTick, GetKey
         .import SoundMode, ScoreP1, BikeSrcLo, BikeSrcHi
         .import LoadScores, SaveScores
-        .export HiTable, LoadHiscores
+        .export HiTable, LoadHiscores, HiscoreStep, HiscoreGone
         .export Menu, MenuInit, PaceSet, InitHiscores, ShowHiscores, HiscoreEntry
 
 AI_NONE         = %00                   ; as main.s: two players
@@ -43,7 +43,8 @@ PACES           = 3
 
 ENTRIES         = 8
 ENTRY           = 16                    ; 8 of score, 8 of name
-HI_ROW          = 5                     ; the first entry's row; one every second row
+HI_ROW          = 11                    ; the first entry's row
+HI_PROMPT       = 23                    ; the prompt's row, and the disk messages'
 HI_COL          = 9
 NAME_LEN        = 8
 LINE_LEN        = 21                    ; a table row: rank, 2 spaces, score, 2 spaces, name
@@ -79,6 +80,20 @@ MenuInit:
 ; The menu. Returns A = zAI for the game chosen, AI_BOTH if nothing was
 ; touched for MENU_SECONDS, or MENU_BACK for a key the menu has no use for.
 Menu:
+        ldx     #MenuLines - Lines
+        jsr     LogoScreen
+        jsr     MenuLoop
+        pha
+        lda     #0                      ; the bikes go when the menu does
+        sta     $D015
+        pla
+        rts
+
+; A clear screen with the logo, the lines at Lines + X, and the bikes
+; setting off to draw the frame.
+LogoScreen:
+        txa
+        pha
         lda     #$20
         ldx     #COL_GREY
         jsr     ClearText
@@ -93,15 +108,10 @@ Menu:
         .endrepeat
         dex
         bpl     @logo
-        ldx     #MenuLines - Lines
-        jsr     PrintLines
-        jsr     AnimStart
-        jsr     MenuLoop
-        pha
-        lda     #0                      ; the bikes go when the menu does
-        sta     $D015
         pla
-        rts
+        tax
+        jsr     PrintLines
+        jmp     AnimStart
 
 MenuLoop:
         jsr     JoyNow                  ; a fire button still held from before doesn't pick
@@ -600,16 +610,11 @@ LoadHiscores:
 ShowHiscores:
         lda     #$FF
         sta     HiNew
+        jsr     HiscoreScreen
         ; fall through
 
-; The table, with entry HiNew in yellow.
-DrawHiscores:
-        lda     #$20
-        ldx     #COL_GREY
-        jsr     ClearText
-        jsr     TextOn
-        ldx     #HiLines - Lines
-        jsr     PrintLines
+; The table's rows, and the dots round them.
+DrawRows:
         ldx     #LINE_LEN - 1
         lda     #' '
 @clear: sta     LineBuf,x
@@ -642,28 +647,71 @@ DrawHiscores:
         sta     zPtr
         lda     #>LineBuf
         sta     zPtr + 1
-        ldx     #COL_WHITE
         lda     zTmp2
-        cmp     HiNew
-        bne     :+
-        ldx     #COL_YELLOW
-:       stx     zTmp1
-        asl     a                       ; the row: two for each entry
+        tax
+        clc
         adc     #HI_ROW
         tay
+        lda     RankInk,x
         ldx     #HI_COL
-        lda     zTmp1
         jsr     PrintText
         ldx     zTmp2
         inx
         cpx     #ENTRIES
         bne     @row
+        jmp     DotFill
+
+; The table's screen, without its rows.
+HiscoreScreen:
+        lda     #1
+        sta     HiShown
+        ldx     #HiLines - Lines
+        jmp     LogoScreen
+
+; Call it once a frame whilst the table might be up: the bikes ride, the
+; glint crosses the logo and a new entry flashes. If it isn't up, nothing.
+HiscoreStep:
+        lda     HiShown
+        beq     @done
+        jsr     AnimStep
+        jsr     LogoStep
+        ldx     HiNew
+        bmi     @done
+        lda     HiCellLo,x
+        sta     zPix
+        sta     zPtr
+        lda     HiCellHi,x
+        sta     zPix + 1
+        clc
+        adc     #>(COLOUR_RAM - TEXT_SCREEN)
+        sta     zPtr + 1
+        lda     zTick
+        lsr     a
+        lsr     a
+        and     #$07
+        tax
+        ldy     #LINE_LEN - 1
+@cell:  lda     (zPix),y
+        cmp     #DOT_CODE
+        beq     :+                      ; the dots stay as they are
+        lda     FlashInk,x
+        sta     (zPtr),y
+:       dey
+        bpl     @cell
+@done:  rts
+
+; The table is finished with: the bikes go. Keeps the carry.
+HiscoreGone:
+        lda     #0
+        sta     HiShown
+        sta     $D015
         rts
 
 ; After a game. A = the winner (0 or 1), or $FF if the game was abandoned.
 ; If the winner is a person and the score beats an entry, it goes into the
 ; table and the winner types a name: up to eight characters, DEL to go
-; back, RETURN to finish. Then it's saved to disk. Returns carry set if the table is on the screen.
+; back, RETURN to finish. Then it's saved to disk. Returns carry set if the
+; table is on the screen.
 HiscoreEntry:
         tax
         bmi     @no
@@ -729,10 +777,12 @@ HiscoreEntry:
         lda     #0
         sta     NameLen
 
-@show:  jsr     DrawHiscores
+        jsr     HiscoreScreen
         ldx     #HiPrompt - Lines
         jsr     PrintLines
+@show:  jsr     DrawRows
 @key:   jsr     WaitTick
+        jsr     HiscoreStep
         jsr     ReadKey
         beq     @key
         cmp     #KEY_RETURN
@@ -758,7 +808,13 @@ HiscoreEntry:
         bne     @show
 @done:  ldx     #HiSaving - Lines
         jsr     PrintLines
+        lda     $D015                   ; no sprites whilst the disk's busy: they take time from the
+        pha                             ; processor, and the KERNAL's timing with the drive is tight
+        lda     #0
+        sta     $D015
         jsr     SaveScores
+        pla
+        sta     $D015
         ldx     #HiSaved - Lines
         bcc     :+
         ldx     #HiNotSaved - Lines
@@ -818,6 +874,20 @@ ShapeLo:        .byte   <(SPRITE_SHAPES + BIKE_SHAPE_1 * 64), <(SPRITE_SHAPES + 
 LogoInk:        .byte   COL_WHITE, COL_YELLOW, COL_ORANGE, COL_RED
 DOT_CODE        = TRAIL_CODE
 
+; The table's rows: gold, silver and bronze, then the rest. A new one runs
+; through FlashInk, a colour every four frames.
+RankInk:        .byte   COL_YELLOW, COL_LIGHTGREY, COL_ORANGE
+                .res    ENTRIES - 3, COL_GREY
+FlashInk:       .byte   COL_WHITE, COL_WHITE, COL_YELLOW, COL_YELLOW, COL_ORANGE, COL_RED, COL_ORANGE, COL_YELLOW
+HiCellLo:
+        .repeat ENTRIES, entry
+        .byte   <(TEXT_SCREEN + (HI_ROW + entry) * 40 + HI_COL)
+        .endrepeat
+HiCellHi:
+        .repeat ENTRIES, entry
+        .byte   >(TEXT_SCREEN + (HI_ROW + entry) * 40 + HI_COL)
+        .endrepeat
+
 CursorLo:
         .repeat ITEMS, item
         .byte   <(TEXT_SCREEN + (ITEM_ROW + item * 2) * 40 + ITEM_COL)
@@ -848,22 +918,22 @@ MenuLines:
         textline 24, 3, COL_DARKGREY, TextStop
         .byte   $FF
 HiLines:
-        textline 2, HI_COL, COL_CYAN, TextHi
+        textline HI_ROW - 2, 11, COL_CYAN, TextHi
         .byte   $FF
 HiPrompt:
-        textline 22, HI_COL - 3, COL_GREY, TextName
+        textline HI_PROMPT, HI_COL - 3, COL_GREY, TextName
         .byte   $FF
 HiLoading:
         textline 12, 11, COL_GREY, TextLoading
         .byte   $FF
 HiSaving:                               ; these three print over the prompt
-        textline 22, HI_COL - 3, COL_GREY, TextSaving
+        textline HI_PROMPT, HI_COL - 3, COL_GREY, TextSaving
         .byte   $FF
 HiSaved:
-        textline 22, HI_COL - 3, COL_GREY, TextSaved
+        textline HI_PROMPT, HI_COL - 3, COL_GREY, TextSaved
         .byte   $FF
 HiNotSaved:
-        textline 22, HI_COL - 3, COL_ORANGE, TextNotSaved
+        textline HI_PROMPT, HI_COL - 3, COL_ORANGE, TextNotSaved
         .byte   $FF
 
 TextOne:        .byte   "  ONE PLAYER V COMPUTER", STR_END
@@ -913,6 +983,7 @@ JoyLast:        .res 1
 MenuSecs:       .res 1
 MenuTicks:      .res 1
 HiNew:          .res 1                  ; the entry just made, or $FF
+HiShown:        .res 1                  ; not 0 whilst the table is up
 HiOfs:          .res 1                  ; its place in the table
 NameLen:        .res 1
 LineBuf:        .res LINE_LEN + 1

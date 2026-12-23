@@ -22,7 +22,7 @@ PRG = os.path.join(ROOT, 'build', 'lightcycle-c64.prg')
 CAPTURES = {
     'intro': (4_000_000, 'The intro picture after the cassette inlay'),
     'menu': (14_000_000, 'The menu'),
-    'hiscores': (28_000_000, 'The hi-score table'),
+    'hiscores': (30_500_000, 'The hi-score table, its frame nearly drawn'),
     'demo-early': (35_500_000, 'Demo mode: the first round, a few seconds in'),
     'demo-later': (51_500_000, 'Demo mode: later in the round, the view scrolled across the arena'),
 }

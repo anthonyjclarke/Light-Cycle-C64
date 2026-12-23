@@ -287,7 +287,7 @@ round it without any new code. The other way is to compare positions each tick, 
 teaching the computer player about them separately.
 
 Sprites 4 to 7 are free outside a crash, which gives up to four baddies in view before anything has to be shared.
-They'd need their blocks kept off the pane's map, or shown on it as dots of their own. The program has about 2,600
+They'd need their blocks kept off the pane's map, or shown on it as dots of their own. The program has about 2,500
 bytes left and the game loop is already near what the C64 can run at the top pace, so how many there are and how
 often they move has to be measured.
 
@@ -316,7 +316,7 @@ later. Several computer cycles, pick-ups and derez aren't started.
 
 The program was nearly full by then: about 70 bytes were left below `$4000` at 0.8.0, and about 190 once the glow came
 out in 0.8.2. Moving the intro picture's data to the RAM at `$A000` in 0.10.0 made the room for the menu, and there's
-about 2,600 bytes free at 0.13.0.
+about 2,500 bytes free at 0.14.0.
 
 ### The Pace As Built
 
@@ -740,10 +740,11 @@ that ever matters. The drive has a save-and-replace command too, but it has a we
 I've checked it in VICE on an emulated 1541: saving, replacing and loading on PAL and NTSC, from drive 8 and drive 9,
 and with no drive, no disk, a protected disk, a full disk and a damaged file. It hasn't been on a real drive.
 
-### Proposed: Dressing the Hi-Score Table
+### Dressing the Hi-Score Table
 
-I added this on 22-12-2026. None of it is built. The table is plain text on a black screen, and next to the menu it
-now looks as bland as the menu did.
+I added this on 22-12-2026, when the table was plain text on a black screen and looked as bland next to the menu as
+the menu had. On 23-12-2026 I chose to match it to the menu, and 0.14.0 has the first, third and fifth of these ideas,
+with the menu's logo and its glint on top.
 
 | Idea             | What it adds                                    |
 |:-----------------|:------------------------------------------------|
@@ -756,8 +757,9 @@ now looks as bland as the menu did.
 | Name entry       | A bigger cursor, letters in the logo's font     |
 | A fanfare        | A short tune when a score makes the table       |
 
-The frame, the dots, the colours and the glint reuse what the menu already has, so they cost little. A heading in big
-letters needs its own characters drawn by `scripts/make_logo.py`, and there are about 65 free font codes left for it.
-The fanfare needs the music player to take a second tune. The program has about 2,600 bytes left.
+It cost about 130 bytes, because nearly all of it was there for the menu. The rows had to close up to one line each to
+fit inside the frame.
 
-Still to decide: which of these, and whether the table should match the menu or have a look of its own.
+The rest aren't built. A heading in big letters needs its own characters drawn by `scripts/make_logo.py`, and there
+are about 65 free font codes left for it. The fanfare needs the music player to take a second tune. The program has
+about 2,500 bytes left.

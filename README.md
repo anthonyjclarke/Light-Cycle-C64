@@ -1,6 +1,6 @@
 # Light Cycle C64 Remix
 
-![Release v0.13.0](docs/images/badges/release.svg)
+![Release v0.14.0](docs/images/badges/release.svg)
 ![Platform Commodore 64](docs/images/badges/platform.svg)
 ![Video PAL and NTSC](docs/images/badges/video.svg)
 ![Toolchain cc65](docs/images/badges/toolchain.svg)

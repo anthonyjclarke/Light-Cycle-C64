@@ -1,6 +1,6 @@
 # How to Play
 
-This is how *Light Cycle C64 Remix* plays at 0.13.0, part way through Phases 2 to 7. The game underneath is still my
+This is how *Light Cycle C64 Remix* plays at 0.14.0, part way through Phases 2 to 7. The game underneath is still my
 Oric one: the same rounds, lives and scoring. What's new is where it happens, a scrolling arena several screens
 across, and a computer player that puts up more of a fight. I've played it by hand in VICE, on the keyboard, and the
 sound is fine. The joysticks are still to check.
@@ -55,11 +55,12 @@ The volume is fixed at 10.
 
 ### The Hi-Score Table
 
-![The hi-score table as it starts, every row the Oric's default](images/readme-hiscores.png)
+![The hi-score table as it starts, every row the Oric's default, with the bikes finishing its frame](images/readme-hiscores.png)
 
-The table holds eight scores, and it comes up after every game that's played out. When the winner is a person with a
-score that beats one of them, the new score is in yellow and the winner types a name: up to eight characters, DEL to
-go back, RETURN to finish. The computer never goes on the table, and nor does a game ended with RUN/STOP.
+The table holds eight scores, the top three in gold, silver and bronze, and it comes up after every game that's played
+out. When the winner is a person with a score that beats one of them, the new score flashes and the winner types a
+name: up to eight characters, DEL to go back, RETURN to finish. The computer never goes on the table, and nor does a
+game ended with RUN/STOP.
 
 Then the table is saved to disk, as a file called `LC SCORES` on the drive the game loaded from, and it's loaded again
 the next time the game starts. If the game didn't come from a disk it uses drive 8. A line under the table says
