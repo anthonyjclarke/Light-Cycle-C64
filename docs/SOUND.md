@@ -1,7 +1,7 @@
 # Sound and Music
 
 Every sound the Remix makes and the music: what each one is, when the game plays it and the numbers that make it.
-This is how things stand at 0.12.0. The routines are in [the platform layer](PLATFORM_LAYER.md) and the plan for the
+This is how things stand at 0.13.0. The routines are in [the platform layer](PLATFORM_LAYER.md) and the plan for the
 soundtrack is in [the Remix plan](REMIX_PLAN.md).
 
 The Oric game had three sounds, all on its AY chip: the two engines, the rising sweep that starts a round and the

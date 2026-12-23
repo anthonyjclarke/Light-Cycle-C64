@@ -50,8 +50,9 @@ The Remix column is the game as it stands now, not where it's heading.
 | Menus         | Volume, players, speed       | One menu: players, pace, sound  |
 | Hi-scores     | Eight Light Cycle Heroes     | Eight, saved to disk            |
 | Pace          | Set from the menu            | Goes up each round              |
+| Computer      | Turns toward the other cycle | Turns to the roomier side       |
 
-The rules, the scoring and the computer player are still the Oric's underneath.
+The rules and the scoring are still the Oric's underneath. The computer player was too, up to 0.13.0.
 
 ---
 

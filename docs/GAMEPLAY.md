@@ -1,9 +1,9 @@
 # How to Play
 
-This is how *Light Cycle C64 Remix* plays at 0.12.0, part way through Phases 2 to 7. The game underneath is still my
-Oric one: the same rounds, lives, scoring and computer player. What's new is where it happens, a scrolling arena
-several screens across. I've played it by hand in VICE, on the keyboard, and the sound is fine. The joysticks are
-still to check.
+This is how *Light Cycle C64 Remix* plays at 0.13.0, part way through Phases 2 to 7. The game underneath is still my
+Oric one: the same rounds, lives and scoring. What's new is where it happens, a scrolling arena several screens
+across, and a computer player that puts up more of a fight. I've played it by hand in VICE, on the keyboard, and the
+sound is fine. The joysticks are still to check.
 
 ---
 
@@ -200,12 +200,18 @@ Each life is a small cycle icon, five to start with. Player 1's run from the lef
 
 ## The Computer
 
-The computer looks 3 blocks ahead. When the way is blocked it turns toward the other cycle on the other axis, and if
-that turn is blocked too it takes the opposite one. It boosts whenever it's 30 or more blocks from the other cycle on
-either axis.
+From 0.13.0 the computer isn't the Oric's any more. It still looks 3 blocks ahead, and when the way is blocked it
+turns to whichever side has more room. If a side is blocked within 3 blocks it won't go that way.
 
-That judgement was written for the Oric's single screen. In an arena this size the two cycles can go a long time
-without meeting, and the computer usually ends a round by running into a wall or a wedge it saw too late.
+When the way is clear it comes after you. If you're further away to its side than you are ahead of it, or you're
+behind it, it turns across toward you, as long as there's room there. It does that once every 12 blocks at most, so
+there's a moment after each turn when you know where it's going.
+
+It boosts whenever you're 30 or more blocks away, up and down or across, and drops back to normal speed when it's
+close.
+
+It can still be beaten. It judges room by looking along three lines and doesn't count the space, so it can be led into
+a pocket that looks open from the way in. It doesn't work out where you're heading either, only where you are.
 
 ---
 

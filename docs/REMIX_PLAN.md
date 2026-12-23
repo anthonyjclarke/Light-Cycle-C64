@@ -259,7 +259,7 @@ it could go, each one independent of the others.
 | Pick-ups          | Replace bonus blocks: speed, shield, score       |
 | Moving objects    | Baddies roaming the arena, to be dodged          |
 | Boost energy      | Boost drains a bar and recharges                 |
-| Smarter computer  | Turns toward the side with more free space       |
+| Smarter computer  | Done in 0.13.0                                   |
 | Options           | Speed, volume, music, controls, PAL/NTSC shown   |
 | Hi-scores on disk | Done in 0.12.0                                   |
 
@@ -287,7 +287,7 @@ round it without any new code. The other way is to compare positions each tick, 
 teaching the computer player about them separately.
 
 Sprites 4 to 7 are free outside a crash, which gives up to four baddies in view before anything has to be shared.
-They'd need their blocks kept off the pane's map, or shown on it as dots of their own. The program has about 2,800
+They'd need their blocks kept off the pane's map, or shown on it as dots of their own. The program has about 2,600
 bytes left and the game loop is already near what the C64 can run at the top pace, so how many there are and how
 often they move has to be measured.
 
@@ -316,7 +316,7 @@ later. Several computer cycles, pick-ups and derez aren't started.
 
 The program was nearly full by then: about 70 bytes were left below `$4000` at 0.8.0, and about 190 once the glow came
 out in 0.8.2. Moving the intro picture's data to the RAM at `$A000` in 0.10.0 made the room for the menu, and there's
-about 2,800 bytes free at 0.12.0.
+about 2,600 bytes free at 0.13.0.
 
 ### The Pace As Built
 
@@ -330,6 +330,34 @@ first round is 100 pixels a second and each round after is 15 quicker, up to 160
 can start it at 70 or 130. I measured how often the Oric's
 game loop can run on a C64 before ticks start to overrun, and about 150 times a second is the limit, which is why
 the extra speed comes from the bigger step and not from running the loop more often.
+
+### The Computer Player As Built
+
+The Oric's computer turned toward the other cycle when it was blocked, whatever was over there. From 0.13.0 it turns
+to the side with more room, and with a clear run it goes looking for the other cycle (`src/ai.s`).
+
+Room is measured on the map a character at a time: how far it's clear that way, then how far it's clear to each side
+from halfway along. Each look stops at 16 characters, which is 32 blocks. Counting the space properly would take far
+too long for a C64 in the middle of a game.
+
+I tried the choices out on a model of the game on the Mac before writing any of it for the C64, a few thousand rounds
+at a time against the Oric's computer:
+
+| Version                           | Rounds won | Blocks a round |
+|:----------------------------------|:-----------|:---------------|
+| The Oric's against itself         | About half | 1,220          |
+| Picks the roomier side            | 86%        | 1,240          |
+| And goes after the other cycle    | 84%        | 920            |
+
+Going after the other cycle doesn't win it any more rounds, but it brings the two together, which was the bigger
+problem. In the game itself, in VICE, the new one beat the old one in 141 rounds out of 160.
+
+It costs a bit of time. With the computer riding both cycles at the top pace, about 1.2% of frames overrun on PAL and
+2.5% on NTSC, against under 1% before. A game against one player has only one computer to run, so it should be about
+half the difference.
+
+How hard it is for a person is still to find out. If it's too much, how often it can turn toward you (`HUNT_WAIT`) and
+how far it can see (`RAY_MAX`) are the two numbers to change, and they could come from the round or the PACE setting.
 
 ---
 
@@ -536,7 +564,8 @@ line 207, fixed in 0.3.2 and described under Phase 1 above.
 - **Two players.** The view only followed player 1, so player 2 couldn't see where they were in a two-player game.
   Done in 0.11.0 with one-screen arenas.
 - **The computer player's judgement.** It still only looks three blocks ahead and turns when it's blocked. In an arena
-  this size the two cycles can go a long time without meeting.
+  this size the two cycles can go a long time without meeting. Done in 0.13.0:
+  [the computer player](#the-computer-player-as-built) looks for room and comes after the other cycle.
 
 ### What's Been Checked
 
@@ -729,6 +758,6 @@ now looks as bland as the menu did.
 
 The frame, the dots, the colours and the glint reuse what the menu already has, so they cost little. A heading in big
 letters needs its own characters drawn by `scripts/make_logo.py`, and there are about 65 free font codes left for it.
-The fanfare needs the music player to take a second tune. The program has about 2,800 bytes left.
+The fanfare needs the music player to take a second tune. The program has about 2,600 bytes left.
 
 Still to decide: which of these, and whether the table should match the menu or have a look of its own.

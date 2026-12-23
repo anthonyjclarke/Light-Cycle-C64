@@ -1,7 +1,7 @@
 # Graphics
 
 Everything the Remix draws: what each piece is, where its data comes from, which colours it uses and where it sits
-in memory. This is how things stand at 0.12.0. The plan for what the graphics should become is in
+in memory. This is how things stand at 0.13.0. The plan for what the graphics should become is in
 [the Remix plan](REMIX_PLAN.md), and the routines are in [the platform layer](PLATFORM_LAYER.md).
 
 None of this is final artwork. The bikes, the logo and the wall studs were drawn as text in Python scripts while the
@@ -47,7 +47,7 @@ code the collision data as well as the picture.
 The wall colour is picked at random for each round from red, blue, purple and green. The background has to stay
 black, because the switch from the arena to the pane relies on it.
 
-![The arena with its studded wall, a wedge and player 1's trail](images/block-arena.png)
+![The arena with its studded wall, a wedge, and both cycles and their trails](images/block-arena.png)
 
 An empty character carries a grid dot in the wall colour, which is what shows the arena moving when there's nothing
 else in view. The screen shows 38 columns by 20 rows of the map, with the pane's four rows fixed underneath.

@@ -2,6 +2,19 @@
 
 ---
 
+## [0.13.0] 23-12-2026 – A smarter computer player
+
+### Changed
+
+- When the way ahead is blocked the computer turns toward whichever side has more room. It used to turn toward the
+  other cycle however tight it was there.
+- With a clear run it goes after the other cycle, turning across to it when it's further away to the side than ahead.
+  The two meet much more often and rounds are shorter.
+- It checks all three blocks ahead when something's near, and the block right in front every time. It used to check
+  only the third, so it could run into a cycle that had just cut across.
+
+---
+
 ## [0.12.0] 23-12-2026 – Hi-scores saved to disk
 
 ### Added

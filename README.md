@@ -1,6 +1,6 @@
 # Light Cycle C64 Remix
 
-![Release v0.12.0](docs/images/badges/release.svg)
+![Release v0.13.0](docs/images/badges/release.svg)
 ![Platform Commodore 64](docs/images/badges/platform.svg)
 ![Video PAL and NTSC](docs/images/badges/video.svg)
 ![Toolchain cc65](docs/images/badges/toolchain.svg)
@@ -9,7 +9,7 @@
 
 ![The intro picture, carried over from the faithful version](docs/images/readme-intro.png)
 ![The demo a few seconds into a round, with the map in the pane](docs/images/readme-demo.png)
-![Later in the round: player 1 heading back left, with the wall and a wedge ahead](docs/images/block-arena.png)
+![Later in the round: player 1 turning in behind player 2, with a wedge on the right-hand wall](docs/images/block-arena.png)
 
 The intro picture, then the demo as it is now, in VICE: two computer players on the scrolling arena, with the scores,
 lives and a map of the whole arena in the pane underneath.
