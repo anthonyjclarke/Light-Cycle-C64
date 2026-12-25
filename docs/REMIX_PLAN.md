@@ -257,7 +257,7 @@ it could go, each one independent of the others.
 | Arena sizes       | From one screen up to the full 3×3 world         |
 | Derez             | A crashed cycle's trail is wiped from the arena  |
 | Pick-ups          | Boost done in 0.16.0; shield and score are ideas |
-| Moving objects    | Baddies roaming the arena, to be dodged          |
+| Moving objects    | Bouncer done in 0.17.0; other kinds are ideas    |
 | Boost energy      | Done in 0.15.0                                   |
 | Smarter computer  | Done in 0.13.0                                   |
 | Options           | Speed, volume, music, controls, PAL/NTSC shown   |
@@ -268,9 +268,10 @@ also means derez can only wipe the computer's trails all together, or not at all
 
 ### Proposed: Moving Objects to Avoid
 
-I added this on 22-12-2026 as something for later. None of it is built or designed in detail.
+I added this on 22-12-2026 as something for later. The bouncer is [built](#the-bouncer-as-built) and the other kinds
+aren't.
 
-At the moment everything that can kill you stands still: walls, pillars, trails and spent bonus blocks. The idea is
+Up to 0.16.0 everything that could kill you stood still: walls, pillars, trails and spent bonus blocks. The idea is
 to put things on the playing field that move, so a clear run isn't safe just because it was clear a moment ago.
 
 | Kind     | How it moves                                    |
@@ -280,24 +281,18 @@ to put things on the playing field that move, so a clear run isn't safe just bec
 | Hunter   | Slowly towards the nearest cycle                |
 | Drifter  | At random, changing direction now and then      |
 
-What the game already has shapes how they'd work. The crash test and the computer player both read the block map
-and never the sprites, so the simple way is for a baddie to be blocks in the map that are set where it is and
-cleared where it was, with a sprite drawn over them. Then hitting one is an ordinary crash and the computer steers
-round it without any new code. The other way is to compare positions each tick, which keeps the map clean but means
-teaching the computer player about them separately.
+There are no sprites left for another. The bikes and their dots have four, and the pick-up and the bouncer have the
+other four until a crash wants them for its shards. A second baddie in view would need one of those shared or reused
+further down the screen. The program has about 1,700 bytes left and the game loop is already near what the C64 can run
+at the top pace, so anything more has to be measured.
 
-Sprites 6 and 7 are free outside a crash, and from 0.16.0 the pick-up has 4 and 5. That's two baddies in view before
-anything has to be shared. They'd need their blocks kept off the pane's map, or shown on it as dots of their own. The
-program has about 1,450 bytes left and the game loop is already near what the C64 can run at the top pace, so how many
-there are and how often they move has to be measured.
+Still to decide, for any more of them:
 
-Still to decide, when I come to it:
-
-- Which kinds, and how many at once.
+- Which kinds, and whether they take turns with the bouncer.
 - Whether they leave trails, cross trails, or wipe the trails they touch.
 - Whether a cycle can destroy one, and whether that scores.
 - Whether they belong to particular arenas or arrive as the rounds go on.
-- What they look like, and what sound they make.
+- What sound they make. The bouncer is silent.
 
 ### The Arenas As Built
 
@@ -315,8 +310,9 @@ the first four. Two players have [one-screen arenas](#one-screen-arenas-as-built
 later. Several computer cycles and derez aren't started.
 
 The program was nearly full by then: about 70 bytes were left below `$4000` at 0.8.0, and about 190 once the glow came
-out in 0.8.2. Moving the intro picture's data to the RAM at `$A000` in 0.10.0 made the room for the menu, and there's
-about 1,450 bytes free at 0.16.0.
+out in 0.8.2. Moving the intro picture's data to the RAM at `$A000` in 0.10.0 made the room for the menu, and
+moving the menu's text and the sprite pictures there in 0.17.0 made room for the bouncer. There's about 1,700 bytes free
+at 0.17.0.
 
 ### The Pace As Built
 
@@ -407,6 +403,37 @@ costs it nothing.
 With the computer riding both cycles at the top pace, about 1.8% of frames overrun on PAL and 4.6% on NTSC. Before
 pick-ups it was 1.5% and 4.2%.
 
+### The Bouncer As Built
+
+I picked this next on 23-12-2026, because it changes how the game plays more than anything else on the list. There's one
+at a time, it goes in a straight line at half a cycle's pace, and it turns at whatever it hits. How it plays is in
+[How to Play](GAMEPLAY.md#the-bouncer).
+
+The plan's simple way was to put a baddie in the block map as blocks. I didn't do that, because it would have moved in
+jumps of a block and left holes in the trails it crossed. It's a sprite that moves a pixel at a time, and its position is
+compared with the two bikes' noses. For the computer, `SteerComputer` puts it in the map for as long as it takes to
+decide and then takes it out, so the computer's own code didn't change.
+
+At first it started anywhere and could go a whole round in the big arena without being seen. Now it starts near one of
+the cycles, heading its way, and doesn't stay for ever. The distances and times are at the top of `src/bouncer.s`.
+
+I measured it in VICE with the computer riding both cycles:
+
+| Test                                      | Without it | With it   |
+|:------------------------------------------|:-----------|:----------|
+| Frames that overrun at the top pace, PAL  | 2%         | 3%        |
+| The same on NTSC                          | 5–7%       | 8–9%      |
+| Rounds won against the Oric's computer    | 126 of 147 | 107 of 133 |
+
+The overruns are higher than the ones above because this test leaves out the Classic arena, which is the quickest to
+run. A frame that overruns makes the game a touch slower for that moment. A one-player game has only one computer to run,
+so it should be better than this, but I haven't measured it. The gap in the rounds won is small enough to be luck.
+
+The computer isn't perfect at avoiding it. Over 99 rounds at 100 pixels a second the bouncer ended 3 of them, and with
+the steering turned off it was 30 out of 113.
+
+I haven't played against it yet, so its pace, how long it stays and whether one is enough are all still to find out.
+
 ---
 
 ## Memory Under Option C
@@ -425,7 +452,7 @@ though the title picture still uses it. The memory map as it is now is in
 | `$5800–$5FFF` | Status font and radar characters                  |
 | `$6000–$7FFF` | Title bitmap; more sprite shapes during the game  |
 | `$8000–$9FFF` | The world map                                     |
-| `$A000–$BFFF` | Intro picture data (0.10.0); music later          |
+| `$A000–$BFFF` | Intro (0.10.0), menu text, sprites (0.17.0); music |
 | `$C000–$C0FF` | Hi-score table                                    |
 | `$C100–$CFFF` | The variables (from 0.6.0), and arena layouts     |
 
@@ -650,8 +677,9 @@ The Oric's explosion, 32 blocks flying out from the crash, looked small on an ar
 flash and a shake on top, and in play that still wasn't enough, so 0.4.2 goes further: a hit pause, a bigger
 blast, four shards, a burning trail and a falling noise. [Graphics](GRAPHICS.md#the-crash) has each part.
 
-The shards use sprites 4 to 7, which nothing else needed then. From 0.16.0 the pick-up borrows two of them. More than
-two bikes would want those sprites back. I've since played it with the sound on, and it works.
+The shards use sprites 4 to 7, which nothing else needed then. From 0.16.0 the pick-up borrows two of them, and
+from 0.17.0 the bouncer has the other two. More than two bikes would want those sprites back. I've since played it with
+the sound on, and it works.
 
 Checked from headless captures on PAL: the bike sits on its trail, both headings draw, and with the view pushed so
 player 1 rides along its foot the bike is cut off cleanly at the last arena line with nothing in the gap. I haven't
@@ -749,7 +777,9 @@ hi-score table with names, kept in memory to begin with.
 
 The menu replaces the instructions screen and keeps the controls on it. The pace setting starts a game two levels
 lower or higher on the same ladder of speeds, so every game still ends up at 160 pixels a second. The table is eight
-entries as on the Oric, with the Oric's default name, `P.S.S.`.
+entries as on the Oric, and it had the Oric's default name, `P.S.S.`, until I swapped that for eight rider names in
+0.17.0. The heading went back to the Oric's Light Cycle Heroes at the same time, and a score against the computer now
+counts even if you lose.
 
 ### Dressing the Menu: Options
 

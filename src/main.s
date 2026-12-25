@@ -6,7 +6,7 @@
 ; use goes back to the picture, as on my Dork's Dilemma and Tycoon Tex
 ; remixes. A game is started from the menu: one player against the
 ; computer, or two players, five lives each. A played-out game ends on the
-; hi-score table, where the winner types a name if the score earned a
+; hi-score table, where the player types a name if the score earned a
 ; place, and then goes back to the menu. RUN/STOP, and a key during the
 ; demo, go straight to the menu.
 
@@ -95,7 +95,7 @@ Start:
         lda     #DEFAULT_SPEED
         sta     zSpeed
 
-.ifdef TEST_KEYS                        ; two games' worth of scores for the table, then the menu
+.ifdef TEST_KEYS                        ; two games lost to the computer, for the table, then the menu
         lda     #AI_P2
         sta     zAI
         jsr     ResetScores
@@ -105,12 +105,12 @@ Start:
         sta     ScoreP1 + 4,x
         dex
         bpl     :-
-        lda     #0
+        lda     #1
         jsr     HiscoreEntry
         jsr     ResetScores
         lda     #'5'
         sta     ScoreP1 + 6
-        lda     #0
+        lda     #1
         jsr     HiscoreEntry
         jsr     Menu
         jsr     ShowHiscores

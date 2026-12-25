@@ -1,7 +1,7 @@
 # Graphics
 
 Everything the Remix draws: what each piece is, where its data comes from, which colours it uses and where it sits
-in memory. This is how things stand at 0.16.0. The plan for what the graphics should become is in
+in memory. This is how things stand at 0.17.0. The plan for what the graphics should become is in
 [the Remix plan](REMIX_PLAN.md), and the routines are in [the platform layer](PLATFORM_LAYER.md).
 
 None of this is final artwork. The bikes, the logo and the wall studs were drawn as text in Python scripts while the
@@ -19,6 +19,7 @@ game was being built, and the font is still the C64's own.
 | Crash blast         | Multicolour sprite, four frames     | Worked out in `scripts/make_bikes.py`  |
 | Crash shards        | Four single-colour sprites          | `ShardImage` in `src/scroll.s`         |
 | Boost pick-up       | One single-colour sprite, 16×16     | `PickupImage` in `src/scroll.s`        |
+| The bouncer         | One single-colour sprite, 16×16 ×2  | `BladeImages` in `src/scroll.s`        |
 | The pane            | Hires text                          | The font, plus the pieces below        |
 | Life icon           | One hires character                 | `LifeGlyph` in `src/hud.s`             |
 | The pane's map      | 32 hires characters and two sprites | Drawn as blocks are set                |
@@ -166,7 +167,8 @@ The VIC has eight sprites, and this is who has them.
 | 2–3    | The two dots on the pane's map | –               |
 | 4      | The pick-up, or a crash shard  | –               |
 | 5      | Its dot on the map, or a shard | –               |
-| 6–7    | Crash shards                   | –               |
+| 6      | The bouncer, or a crash shard  | –               |
+| 7      | Its dot on the map, or a shard | –               |
 
 | Shape | Holds                        |
 |:------|:-----------------------------|
@@ -175,6 +177,7 @@ The VIC has eight sprites, and this is who has them.
 | 2     | Player 2's bike as it is now |
 | 3     | A shard                      |
 | 4     | A boost pick-up              |
+| 5–6   | The bouncer, two pictures    |
 
 ---
 
@@ -192,7 +195,7 @@ Everything the VIC shows is in its bank 1, `$4000–$7FFF`.
 | `$5C00` | Arena screen B, and the intro's colours |
 | `$6000` | The intro picture's bitmap              |
 | `$8000` | The block map, 128 by 64 characters     |
-| `$A000` | Intro picture and logo data, packed     |
+| `$A000` | Packed intro picture, bikes and objects |
 
 Arena screen B and the intro picture's colours share `$5C00`, which is why the picture is unpacked every time.
 
@@ -209,6 +212,7 @@ Arena screen B and the intro picture's colours share `$5C00`, which is why the p
 | An arena              | Its rectangles in `src/arena.s`         | `make`       |
 | A shard               | `ShardImage` in `src/scroll.s`          | `make`       |
 | A pick-up             | `PickupImage` in `src/scroll.s`         | `make`       |
+| The bouncer           | `BladeImages` in `src/scroll.s`         | `make`       |
 
 There's no way yet to take these out to CharPad or SpritePad and bring the edited work back, which my Dork's Dilemma
 and Tycoon Tex remixes have. It's proposed in [the Remix plan](REMIX_PLAN.md) and not built.
@@ -221,3 +225,4 @@ and Tycoon Tex remixes have. It's proposed in [the Remix plan](REMIX_PLAN.md) an
 - A title picture of my own.
 - An outline sprite over each bike for extra detail, which the plan lists as optional.
 - Any other kind of pick-up. There's only the boost one, and its colours are `GlowColour` in `src/pickup.s`.
+- Any other kind of moving object. The bouncer's colours are `BladeColour` in `src/bouncer.s`.

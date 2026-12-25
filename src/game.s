@@ -29,6 +29,7 @@
         .import MovePlayer, BonusBlocks, SetBonusWait, Explosion
         .import TrailShow, BikeShapes
         .import PickupReset, PickupFrame, PickupGlow
+        .import BouncerReset, BouncerFrame, BouncerGlow
         .import WaitTick, WaitTicks
         .import EnginesOn, EngineTone, ExplosionSfx, StartSweep
         .export SetupFrameCost, RoundStart, RunTick, Crash
@@ -73,6 +74,7 @@ RoundStart:
 :       jsr     HudRound
         jsr     FillBoost
         jsr     PickupReset
+        jsr     BouncerReset
         jsr     ArenaOn
         ldx     Level                   ; the round's pace, and the next round's level
         lda     CostLo,x
@@ -109,6 +111,7 @@ RunTick:
         jsr     TrailShow               ; the sprites have just moved: the trail follows them
         jsr     BikeShapes              ; and a bike that turned gets its new picture
         jsr     PickupGlow
+        jsr     BouncerGlow
         .ifdef CHECK_LATE               ; build with -D CHECK_LATE: the border turns red for
         lda     zTick                   ; the rest of the round if a tick's work overruns
         sta     LateTick
@@ -219,6 +222,9 @@ OricFrame:
         lda     zDir
         sta     zP2Dir
         inc     zFrame
+        jsr     BouncerFrame
+        lda     zCrashed
+        bne     @crash
         jsr     BonusBlocks
         jsr     PickupFrame
         jsr     TickTime
@@ -247,7 +253,8 @@ EngineSound:
 ; frames here). Returns Z = 1 if that was the crashed player's last life.
 Crash:
         jsr     TrailShow
-        jsr     PickupReset             ; the shards want its sprites
+        jsr     PickupReset             ; the shards want their sprites
+        jsr     BouncerReset
         ldy     zPlayer                 ; the view is on player 1: cut to player 2's crash
         beq     :+
         jsr     ViewSnap

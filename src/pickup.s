@@ -8,7 +8,7 @@
 ; It isn't in the block map, so nothing crashes into it and the computer
 ; doesn't steer round it. It's a sprite, 4 x 4 blocks, on two of the four
 ; sprites the crash's shards use: one for the pick-up and one for its dot
-; on the pane's map. scroll.s places both (PlaceSprites).
+; on the pane's map. scroll.s places both (PlaceObjects).
 ;
 ; The timers count game-loop frames, so the time to reach one is the same
 ; distance at any pace. A cycle that isn't boosting goes a block in four
@@ -19,8 +19,9 @@
 
         .import Random, MapRowLo, MapRowHi
         .import BoostLeft, ShowBoost, PickupSfx
+        .import ObjectAt, ObjShown
         .export PickupReset, PickupFrame, PickupTake, PickupGlow, PickupClash
-        .export PickupUp, PickupX, PickupY, PickupWX, PickupWY, PickupDotX, PickupDotY, PickupShown
+        .export PickupUp, PickupX, PickupY, FindSpot, SpotCol, SpotRow
 
 PICKUP_FIRST    = 1                     ; before a round's first one, in 256-frame units
 PICKUP_WAIT     = 2                     ; after one goes, before the next
@@ -43,7 +44,7 @@ Away:   sta     PickupLeft
         lda     #0
         sta     PickupUp
         sta     PickupTmr
-        sta     PickupShown
+        sta     ObjShown
         sta     PickupSnd
         rts
 
@@ -62,10 +63,28 @@ PickupFrame:
         sta     PickupTmr
         lda     zBonusState             ; a bonus block is growing: wait until it's finished
         bne     @out
-        ; fall through
+        jsr     FindSpot
+        bcc     @out
+        lda     SpotRow
+        asl     a
+        sta     PickupY
+        tay
+        lda     SpotCol
+        asl     a
+        sta     PickupX
+        ldx     #0
+        jsr     ObjectAt
+        lda     #PICKUP_LIFE
+        sta     PickupLeft
+        lda     #0
+        sta     PickupTmr
+        inc     PickupUp
+Done:   rts
 
-; Pick a spot, in map characters: PickCol, PickRow is its top left. It's
-; good if that 2 x 2 and the characters all round it are empty.
+; Pick a random spot, in map characters: SpotCol, SpotRow is its top left.
+; C = 1 if that 2 x 2 and the characters all round it are empty. If they
+; aren't, the caller tries again another time.
+FindSpot:
         jsr     Random
         lda     zAI
         beq     @duel
@@ -75,24 +94,25 @@ PickupFrame:
         bcs     @bad
         cmp     #2
         bcc     @bad
-        sta     PickCol
+        sta     SpotCol
         lda     zRnd3
         and     #$3F
         cmp     #MAP_H - 3
         bcs     @bad
         cmp     #2
         bcs     @row
-@bad:   rts
+@bad:   clc
+        rts
 @duel:  lda     zRnd2                   ; two players: inside the one-screen arena
         and     #$1F
         clc
         adc     #DUEL_LEFT / 2 + 2
-        sta     PickCol
+        sta     SpotCol
         lda     zRnd3
         and     #$0F
         clc
         adc     #DUEL_TOP / 2 + 2
-@row:   sta     PickRow
+@row:   sta     SpotRow
         tax
         dex
         lda     #4
@@ -101,7 +121,7 @@ PickupFrame:
         sta     zPtr
         lda     MapRowHi,x
         sta     zPtr + 1
-        ldy     PickCol
+        ldy     SpotCol
         dey
         lda     (zPtr),y
         iny
@@ -114,50 +134,8 @@ PickupFrame:
         inx
         dec     zTmp0
         bne     @line
-
-        lda     PickCol                 ; it's good: work out everything that's asked for later
-        asl     a
-        sta     PickupX                 ; its left block
-        ldx     #0
-        stx     PickupWX + 1
-        stx     PickupWY + 1
-        asl     a                       ; and its left pixel, plus its width so that the sprite's
-        rol     PickupWX + 1            ; sums don't go below 0
-        asl     a
-        rol     PickupWX + 1
-        clc
-        adc     #16
-        sta     PickupWX
-        bcc     :+
-        inc     PickupWX + 1
-:       lda     PickRow
-        asl     a
-        sta     PickupY
-        asl     a
-        rol     PickupWY + 1
-        asl     a
-        rol     PickupWY + 1
-        clc
-        adc     #16
-        sta     PickupWY
-        bcc     :+
-        inc     PickupWY + 1
-:       lda     PickCol                 ; the map's dot, on the pick-up's middle
-        clc
-        adc     #1
-        lsr     a
-        sta     PickupDotX
-        lda     PickRow
-        clc
-        adc     #1
-        lsr     a
-        sta     PickupDotY
-        lda     #PICKUP_LIFE
-        sta     PickupLeft
-        lda     #0
-        sta     PickupTmr
-        inc     PickupUp
-Done:   rts
+        sec
+        rts
 
 ; The current cycle has just moved to (zX, zY): does it reach the pick-up?
 PickupTake:
@@ -216,7 +194,7 @@ PickupGlow:
         beq     :+
         lda     #1                      ; not about to go: always on
 :       and     #1
-        sta     PickupShown
+        sta     ObjShown
 @done:  rts
 
 ; C = 1 if a bonus block with its top left at (zTmp1, zBonusRow) would touch
@@ -250,15 +228,10 @@ GlowColour:     .byte   COL_LIGHTGREEN, COL_WHITE, COL_LIGHTGREEN, COL_GREEN
         .segment "BSS"
 
 PickupUp:       .res 1                  ; not 0 while one's on the arena
-PickupShown:    .res 1                  ; not 0 while its sprites are on
 PickupX:        .res 1                  ; its top left block
 PickupY:        .res 1
-PickupWX:       .res 2                  ; the same in pixels, plus 16
-PickupWY:       .res 2
-PickupDotX:     .res 1                  ; its place on the pane's map
-PickupDotY:     .res 1
 PickupTmr:      .res 1
 PickupLeft:     .res 1                  ; 256-frame units until it comes or goes
 PickupSnd:      .res 1                  ; ticks of sound left
-PickCol:        .res 1
-PickRow:        .res 1
+SpotCol:        .res 1
+SpotRow:        .res 1

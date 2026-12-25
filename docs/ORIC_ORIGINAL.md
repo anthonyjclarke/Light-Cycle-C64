@@ -51,6 +51,7 @@ The Remix column is the game as it stands now, not where it's heading.
 | Hi-scores     | Eight Light Cycle Heroes     | Eight, saved to disk            |
 | Boost         | As long as it's held         | A bar that drains and refills   |
 | Pick-ups      | None                         | Half a bar of boost             |
+| Hazards       | All stand still              | A bouncer that roams the arena  |
 | Pace          | Set from the menu            | Goes up each round              |
 | Computer      | Turns toward the other cycle | Turns to the roomier side       |
 

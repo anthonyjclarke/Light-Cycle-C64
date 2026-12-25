@@ -582,18 +582,13 @@ PrintLines:
 @done:  rts
 
 ; ---------------------------------------------------------------------------
-; A fresh table: every entry is the default.
+; A fresh table: the default riders, with nothing scored.
 InitHiscores:
-        ldx     #0
-@entry: ldy     #0
-@char:  lda     HiDefault,y
+        ldx     #ENTRIES * ENTRY - 1
+@char:  lda     HiDefault,x
         sta     HiTable,x
-        inx
-        iny
-        cpy     #ENTRY
-        bne     @char
-        cpx     #ENTRIES * ENTRY
-        bne     @entry
+        dex
+        bpl     @char
         rts
 
 ; The table from disk, if there's one there. It can take a few seconds.
@@ -708,19 +703,18 @@ HiscoreGone:
         rts
 
 ; After a game. A = the winner (0 or 1), or $FF if the game was abandoned.
-; If the winner is a person and the score beats an entry, it goes into the
-; table and the winner types a name: up to eight characters, DEL to go
-; back, RETURN to finish. Then it's saved to disk. Returns carry set if the
-; table is on the screen.
+; Against the computer the score is player 1's, win or lose; with two
+; players it's the winner's. If it beats an entry it goes into the table and
+; the player types a name: up to eight characters, DEL to go back, RETURN to
+; finish. Then it's saved to disk. Returns carry set if the table is on the
+; screen.
 HiscoreEntry:
         tax
         bmi     @no
-        inx                             ; zAI: bit 0 is player 1, bit 1 player 2
-        txa
-        and     zAI
-        bne     @no
-        dex
-        txa
+        lda     zAI
+        beq     :+                      ; two people
+        ldx     #0
+:       txa
         asl     a
         asl     a
         asl     a
@@ -836,7 +830,7 @@ PutName:
 
         .assert <HiTable = 0, error, "the hi-score table must start on a page"
 
-        .segment "RODATA"
+        .segment "HIGH"                 ; at $A000: nothing here is read until the game is running
 
 ; Before the character map: GetKey's codes are ASCII.
 MenuKeys:       .byte   KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_RETURN, '1', ' ', '2', 'M'
@@ -946,7 +940,7 @@ TextKeys2:      .byte   "PLAYER 2  @  RSH   :    ;     L", STR_END
 TextJoy:        .byte   "JOYSTICKS: PORT 2 = P1, PORT 1 = P2", STR_END
 TextHow:        .byte   "JOYSTICK OR CURSORS, FIRE OR RETURN", STR_END
 TextStop:       .byte   "RUN/STOP ENDS A GAME", STR_END
-TextHi:         .byte   "H I - S C O R E S", STR_END
+TextHi:         .byte   "LIGHT CYCLE HEROES", STR_END
 TextName:       .byte   "TYPE YOUR NAME, THEN RETURN", STR_END
 TextLoading:    .byte   "LOADING HI-SCORES", STR_END
 TextSaving:     .byte   "SAVING TO DISK             ", STR_END
@@ -970,10 +964,18 @@ SoundNameHi:    .byte   >SoundFx, 0, >SoundBoth, >SoundMusic
         .include "logo.inc"
         .assert LOGO_ROWS = 4, error, "Menu draws four rows of logo"
 
-        .segment "RODATA"
+        .segment "HIGH"                 ; at $A000: nothing here is read until the game is running
 
-; The Oric's default name.
-HiDefault:      .byte   "     000", "P.S.S.  "
+; The table before anyone has scored: ENTRIES rows of a score and a name.
+HiDefault:      .byte   "     000", "RASTER  "
+                .byte   "     000", "SPRITE  "
+                .byte   "     000", "VECTOR  "
+                .byte   "     000", "TURBO   "
+                .byte   "     000", "PIXEL   "
+                .byte   "     000", "BLADE   "
+                .byte   "     000", "STATIC  "
+                .byte   "     000", "GLITCH  "
+        .assert * - HiDefault = ENTRIES * ENTRY, error, "a default for every row of the table"
 
         .segment "BSS"
 

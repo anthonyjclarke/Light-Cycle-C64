@@ -1,6 +1,6 @@
 # How to Play
 
-This is how *Light Cycle C64 Remix* plays at 0.16.0, part way through Phases 2 to 7. The game underneath is still my
+This is how *Light Cycle C64 Remix* plays at 0.17.0, part way through Phases 2 to 7. The game underneath is still my
 Oric one: the same rounds, lives and scoring. What's new is where it happens, a scrolling arena several screens
 across, and a computer player that puts up more of a fight. I've played it by hand in VICE, on the keyboard, and the
 sound is fine. The joysticks are still to check.
@@ -55,12 +55,15 @@ The volume is fixed at 10.
 
 ### The Hi-Score Table
 
-![The hi-score table as it starts, every row the Oric's default, with the bikes finishing its frame](images/readme-hiscores.png)
+![The hi-score table as it starts, the eight default riders, with the bikes finishing its frame](images/readme-hiscores.png)
 
 The table holds eight scores, the top three in gold, silver and bronze, and it comes up after every game that's played
-out. When the winner is a person with a score that beats one of them, the new score flashes and the winner types a
-name: up to eight characters, DEL to go back, RETURN to finish. The computer never goes on the table, and nor does a
-game ended with RUN/STOP.
+out. Against the computer your score counts whether you win or lose. With two players only the winner's does. If it
+beats one of the eight, the new score flashes and you type a name: up to eight characters, DEL to go back, RETURN to
+finish. The computer never goes on the table, and nor does a game ended with RUN/STOP.
+
+Until there are scores to show, the rows belong to eight made-up riders with nothing scored: RASTER, SPRITE, VECTOR,
+TURBO, PIXEL, BLADE, STATIC and GLITCH.
 
 Then the table is saved to disk, as a file called `LC SCORES` on the drive the game loaded from, and it's loaded again
 the next time the game starts. If the game didn't come from a disk it uses drive 8. A line under the table says
@@ -129,7 +132,7 @@ The grey dots are a grid to judge speed and distance by. They aren't obstacles.
 ## The Rules
 
 Each cycle leaves a trail that never fades, yellow for player 1 and cyan for player 2. Ride into anything solid and
-you crash: a wall, a wedge, either trail or a bonus block. The test is the block the cycle is about to enter.
+you crash: a wall, a wedge, either trail, a bonus block or the [bouncer](#the-bouncer). The test is the block the cycle is about to enter.
 
 Hold boost to go faster, for as long as [the bar](#boost) lasts. Every so often a bonus block appears somewhere empty,
 flashes through the Oric's patterns and then stays put as an obstacle, 6 blocks square, so the arena slowly fills up.
@@ -176,6 +179,33 @@ There's only ever one at a time. If nobody takes it, it blinks, goes, and anothe
 Boosting stretches these a little. A pick-up is 4 blocks square and you can't crash into it. Touching the edge with
 the side of the bike is enough. It won't free a boost button that's locked out after running dry, so let go of the
 button first.
+
+### The Bouncer
+
+From 0.17.0 something else moves in the arena. The bouncer is a spinning blade, flashing white and light red, and it's
+the first thing in the game that can come and get you. It goes in a straight line at half a cycle's pace until something
+solid is in its way, and then it turns. Walls, pillars, trails and bonus blocks all turn it. You crash if your nose
+touches it, whether you ride into it or it runs into you.
+
+![The bouncer coming down on player 1's cycle in the Pillars arena, with its dot on the pane's map](images/bouncer.png)
+
+It turns to the side one of the cycles is on, and takes the two of you in turn, so it doesn't favour either. If that
+side's blocked it tries the other, and then goes back the way it came. It starts at least 16 blocks from both cycles and
+no more than 56 from one of them, heading that one's way.
+
+| What                         | At 100 pixels a second | At 160       |
+|:-----------------------------|:-----------------------|:-------------|
+| The first one in a round     | After 5 seconds        | 3 seconds    |
+| How long it stays            | 13 seconds             | 8 seconds    |
+| Of that, blinking            | 2.6 seconds            | 1.6 seconds  |
+| The next, once one has gone  | After 5 seconds        | 3 seconds    |
+
+There's only ever one at a time. It's 4 blocks square and still deadly whilst it's blinking. Only your nose counts, as
+with everything else, so it can pass over a bike's tail without doing any harm. You can wall it in with your trail, and
+if it can't move at all it goes. With one player it has a dot on the pane's map in its own colours.
+
+Classic and Open, the first arena in each set, don't have it. That keeps the first round clear, and every fifth one
+after it.
 
 ### The Pace
 
@@ -225,7 +255,7 @@ The four rows under the arena stay put while it scrolls.
 
 The map is the arena at one pixel to four blocks, drawn in the round's wall colour. It shows the walls and their wedges,
 both trails as they're laid, and the bonus blocks as they land, so you can see where the arena is filling up. A pick-up
-is a steady green and white dot. Player 1 is a flashing yellow dot and player 2 a flashing cyan one. Both trails are in
+is a steady green and white dot, and the bouncer a white and light red one. Player 1 is a flashing yellow dot and player 2 a flashing cyan one. Both trails are in
 the one colour, because a character on the text screen can only have one.
 
 Each life is a small cycle icon, five to start with. Player 1's run from the left and player 2's from the right. The bar
@@ -247,6 +277,9 @@ quarters full, it boosts until it's close or the bar runs out. You can see when 
 
 From 0.16.0 it goes for a pick-up when its bar is under half and the pick-up is within 24 blocks. It leaves the rest
 to you, because when I let it go further it gave up too much ground.
+
+From 0.17.0 it steers round the bouncer once it's within 12 blocks, as if it were a wall. It's caught out now and then,
+usually when it has nowhere else to go.
 
 It can still be beaten. It judges room by looking along three lines and doesn't count the space, so it can be led into
 a pocket that looks open from the way in. It doesn't work out where you're heading either, only where you are.
@@ -280,7 +313,7 @@ right, each at a random height. The rounds go through five arenas in order and t
 
 ![The one-screen Pillars arena, with both cycles and a pick-up in view](images/arena-duel.png)
 
-Everything else is the same as against the computer: the pace, boost, pick-ups, bonus blocks, lives and scoring. The
-arena is a lot smaller though, so it plays much quicker. At 100 pixels a second a cycle is across it in about 3 seconds,
+Everything else is the same as against the computer: the pace, boost, pick-ups, the bouncer, bonus blocks, lives and
+scoring. The arena is a lot smaller though, so it plays much quicker. At 100 pixels a second a cycle is across it in about 3 seconds,
 and at 160 in under 2. If that's too much, SLOW on the menu starts at 70. I've played it and the pace is good as it is.
 The plans of all five are in [The Arenas](ARENAS.md#two-players).

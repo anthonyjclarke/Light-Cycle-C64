@@ -26,7 +26,7 @@
         .include "zp.inc"
 
         .import PixelSet, PlotTrail
-        .import ReadKeysP1, ReadKeysP2, ComputerAI, AIBoost
+        .import ReadKeysP1, ReadKeysP2, SteerComputer, AIBoost
         .import ShowBoost, StepBoost, PickupTake
         .export MovePlayer, FillBoost, BoostLeft
 
@@ -79,7 +79,7 @@ MovePlayer:
         lda     zAI
         and     AiBit,x
         beq     @turn
-        jsr     ComputerAI              ; looks ahead from (zX, zY) along zDir
+        jsr     SteerComputer           ; looks ahead from (zX, zY) along zDir
         ldx     zPlayer
         lda     zInput
         and     #$0F

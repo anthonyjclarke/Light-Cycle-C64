@@ -202,7 +202,7 @@ def card():
       <h3>How to Ride</h3><table cellspacing="0">{row('', '<b>Player 1, yellow</b>', '<b>Player 2, cyan</b>')}
       {row('Up / Down', key('2') + ' / ' + key('A'), key('@') + ' / ' + key('Right SHIFT'))}{row('Left / Right', key('W') + ' / ' + key('E'), key(':') + ' / ' + key(';'))}
       {row('Boost', key('R'), key('L'))}{row('Joystick', 'Port 2, fire is boost', 'Port 1, fire is boost')}</table>
-      <h3>The Arena</h3><p>Walls, blocks and both trails are solid. Touch one and you crash. A new arena follows every crash, and the pace goes up until it reaches top speed.</p>
+      <h3>The Arena</h3><p>Walls, blocks and both trails are solid. Touch one and you crash. Keep clear of the spinning blade in the later rounds too. A new arena follows every crash, and the pace goes up until it reaches top speed.</p>
       <h3>Boost</h3><p>The bar under your lives drains as you boost and fills when you let go. Run it dry and boost cuts out until you release the button. Ride over a bolt in a ring for half a bar more.</p>
       <h3>How to Score</h3><p>When a cycle crashes the other rider scores the TIME plus 200. When either rider has no lives left the higher score wins.</p>
       <p style="text-align:center;margin-top:11px"><b>Written by A.J. Clarke</b><br>From the original Oric-1 game, 1983</p></div></div>'''

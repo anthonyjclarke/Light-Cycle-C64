@@ -1,11 +1,13 @@
 # Light Cycle C64 Remix – The Arenas
 
 Every arena in the game, drawn as a plan, and how each one is built. There are five for a game against the computer and
-five smaller ones for two players. This is how things stand at 0.16.0.
+five smaller ones for two players. This is how things stand at 0.17.0.
 
 In the plans, player 1 starts somewhere along the yellow line heading right and player 2 somewhere along the cyan line
 heading left. The height is random each round. The walls are drawn in one colour here; in the game they're red, blue,
 purple or green, picked at random each round. The dots are only there to give an idea of scale, one every 8 blocks.
+
+The [bouncer](GAMEPLAY.md#the-bouncer) roams all of them except Classic and Open, the first of each set.
 
 ---
 

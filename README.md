@@ -1,6 +1,6 @@
 # Light Cycle C64 Remix
 
-![Release v0.16.0](docs/images/badges/release.svg)
+![Release v0.17.0](docs/images/badges/release.svg)
 ![Platform Commodore 64](docs/images/badges/platform.svg)
 ![Video PAL and NTSC](docs/images/badges/video.svg)
 ![Toolchain cc65](docs/images/badges/toolchain.svg)
@@ -45,8 +45,8 @@ whole arena: the walls, both trails and where both cycles are. Two-player games 
 one screen, so both of you can see everything. It runs on PAL and NTSC from the one build.
 
 Underneath, the rules are still the Oric's. The pace is the remix's own and goes up each round. The cycles are sprites
-with a sprite blast when one crashes, boost runs out and there are pick-ups to top it up, the rounds go through five
-arenas, and there's a menu with a hi-score table that's saved to disk. The music hook is in, playing a short placeholder
+with a sprite blast when one crashes, boost runs out and there are pick-ups to top it up, a bouncer roams the later
+rounds, there are five arenas to ride through, and there's a menu with a hi-score table that's saved to disk. The music hook is in, playing a short placeholder
 tune, and the menu sets the pace and what a game plays: music and effects, music only or effects only. None of the
 artwork or sound is final. I've played it on the keyboard and the sound is fine. The joysticks are still to check.
 
@@ -129,8 +129,10 @@ until it reaches top speed.
 | Trails            | Just as solid, and that includes your own    |
 | Flashing blocks   | Land in empty spaces, then stay there        |
 | A bolt in a ring  | Safe. Ride over it for half a bar of boost   |
+| A spinning blade  | Deadly. It turns at whatever it hits         |
 
-More blocks come in the later rounds.
+The first round is free of the blade. After that there's always one about, or one on its way. More blocks come in the
+later rounds.
 
 ### Boost
 
@@ -142,14 +144,16 @@ Bolts don't wait for ever. When one starts to blink it's about to go, and anothe
 ### Scoring
 
 You have five lives each. When a cycle crashes, the other rider scores the `TIME` on the clock plus 200, so a long round
-is worth more than a short one. When either rider runs out of lives the higher score wins. Win
-with a score that beats one of the eight on the hi-score table and you can put your name on it.
+is worth more than a short one. When either rider runs out of lives the higher score wins. Beat one of the eight scores
+on the hi-score table and you can put your name on it. Against the computer that counts even if you lose, but with two
+players it's only for the winner.
 
 ### Riding Tips
 
 - Let go of boost just before the bar runs out and it's there again as soon as you need it.
 - Take a bolt even when your bar is full. The other rider can't have it then.
 - The computer turns toward open space, but it only looks along straight lines. Lead it into a pocket.
+- The blade only goes at half your pace, and your trail stops it. Wall it in if you can.
 - Ask for your turn slightly early. Your cycle takes it at the next block.
 
 **Written by A.J. Clarke.** The original *Light Cycle* was written for the Oric-1 in 1983.

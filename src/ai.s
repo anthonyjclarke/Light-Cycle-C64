@@ -23,7 +23,7 @@
 
         .import PixelSet, MapRowLo, MapRowHi
         .import BoostLeft, PickupUp, PickupX, PickupY
-        .export ComputerAI, AIBoost
+        .export ComputerAI, AIBoost, StepX, StepY, Opposite
 
 AI_BOOST_RANGE  = $1E                   ; boost while 30+ blocks away on either axis
 AI_BOOST_READY  = BOOST_MAX * 3 / 4     ; the energy it waits for before it boosts again

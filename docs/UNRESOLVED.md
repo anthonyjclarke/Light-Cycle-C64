@@ -16,9 +16,9 @@ What I haven't settled yet about the remix. When one is answered it moves to Res
 **5.** Part answered on 22-12-2026: designed arenas of walls and pillars are added, played in a set order, all full size
 ([remix plan](REMIX_PLAN.md#the-arenas-as-built)). Boost energy was added on 23-12-2026 ([remix
 plan](REMIX_PLAN.md#boost-energy-as-built)), and boost pick-ups the same day ([remix
-plan](REMIX_PLAN.md#pick-ups-as-built)). Several computer cycles, derez and any other kinds of pick-up are still to
-decide. So are moving objects to avoid, which I added to the plan on 22-12-2026 ([remix
-plan](REMIX_PLAN.md#proposed-moving-objects-to-avoid)).
+plan](REMIX_PLAN.md#pick-ups-as-built)). The first moving object to avoid, the bouncer, came the same day as
+well ([remix plan](REMIX_PLAN.md#the-bouncer-as-built)). Several computer cycles, derez, any other kinds of pick-up and
+any other [moving objects](REMIX_PLAN.md#proposed-moving-objects-to-avoid) are still to decide.
 
 **6.** The starting code still has the faithful version's intro picture, which is based on the PSS cassette inlay and
 carries the PSS logo. For the C16 version I decided on my own picture with no publisher's name.

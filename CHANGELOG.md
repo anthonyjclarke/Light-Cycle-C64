@@ -2,6 +2,31 @@
 
 ---
 
+## [0.17.0] 23-12-2026 – The bouncer
+
+### Added
+
+- A bouncer: a spinning blade that rides across the arena in a straight line at half a cycle's pace and turns at
+  whatever it hits. Touch it with the bike's nose and you crash. There's one at a time, in one-player and two-player
+  games, with a dot for it on the pane's map. It stays for a while, blinks and goes, and another comes later.
+- The first arena of each set, Classic and Open, is free of it, so a game's first round is as it was.
+- The computer steers round it.
+
+### Changed
+
+- The menu's text and the pictures of the bikes, the pick-up and the bouncer load into the RAM under the BASIC ROM.
+  That made about 1,200 bytes of room for the bouncer and leaves about 1,700 free.
+- Bonus blocks won't grow on top of the bouncer.
+- The hi-score table starts with eight riders, RASTER, SPRITE, VECTOR, TURBO, PIXEL, BLADE, STATIC and GLITCH, in
+  place of the Oric's `P.S.S.` on every row. Its heading is now LIGHT CYCLE HEROES, as it was on the Oric.
+
+### Fixed
+
+- Losing to the computer kept you off the hi-score table however good your score was. Against the computer your score
+  now counts win or lose. With two players it's still the winner's.
+
+---
+
 ## [0.16.0] 23-12-2026 – Boost pick-ups
 
 ### Added

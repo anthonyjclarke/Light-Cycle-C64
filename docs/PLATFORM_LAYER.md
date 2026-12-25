@@ -79,12 +79,23 @@ puts the map's 32 characters at `RADAR_COL` and `HudRound` colours them each rou
 `SetBlock` in `plot.s`, which lights a pixel of it for every block set unless `RadarOff` has bit 7 set.
 
 Sprites 4 to 7 are the shards of a crash. Until there is one, sprite 4 is the boost pick-up and sprite 5 its dot on the
-pane's map. The pick-up isn't in the block map, so nothing can crash into it. `pickup.s` decides where it is and who
-has reached it, and `PlacePickup` in `scroll.s` shows it.
+pane's map, and 6 and 7 are the same for the bouncer. Neither is in the block map. `pickup.s` decides where the pick-up
+is and who has reached it, `bouncer.s` moves the bouncer, and `PlaceObjects` in `scroll.s` shows them both.
+
+| Routine         | Does                                                             |
+|:----------------|:-----------------------------------------------------------------|
+| `BouncerReset`  | Takes it away and starts the wait for the next                   |
+| `BouncerFrame`  | Once a game-loop frame: moves it, and sets `zCrashed` for a hit  |
+| `BouncerGlow`   | Once a tick: spins it, flashes it, and blinks it near the end    |
+| `BouncerClash`  | C = 1 if a bonus block would land on it                          |
+| `SteerComputer` | `ComputerAI`, with the bouncer in the map while it decides       |
+
+`SteerComputer` only puts the bouncer in the map when it's within 12 blocks of the cycle, and puts back what was there
+straight afterwards, so nothing else ever sees it.
 
 | Address       | Use                                                        |
 |:--------------|:-----------------------------------------------------------|
-| `$4000–$43FF` | Shapes: 0, 2 bikes, 1 map dot, 3 shard, 4 pick-up          |
+| `$4000–$43FF` | Shapes: 0, 2 bikes, 1 map dot, 3 shard, 4 pick-up, 5–6 bouncer |
 | `$4400–$47FF` | Text screen; rows 20–23 are the pane                       |
 | `$4800–$4FFF` | Font; life icon `$1E`, map `$C0–$DF`, boost bar `$E7–$EE`  |
 | `$5000–$57FF` | Block characters                                           |
@@ -92,7 +103,7 @@ has reached it, and `PlacePickup` in `scroll.s` shows it.
 | `$5C00–$5FFF` | Arena screen B, and the intro picture's screen colours     |
 | `$6000–$7FFF` | Intro picture's bitmap; `$7FFF` is zeroed for the arena    |
 | `$8000–$9FFF` | The map, 128×64 characters                                 |
-| `$A000–$BFFF` | The `HIGH` segment: the intro picture's data               |
+| `$A000–$BFFF` | The `HIGH` segment: intro, menu text and sprite pictures   |
 | `$C000–$C07F` | The hi-score table, 8 entries of 16 bytes                  |
 | `$C080`       | The drive number for the table                             |
 | `$C100–$CFFF` | The program's variables (BSS)                              |
@@ -112,7 +123,7 @@ These are in `menu.s`, new in the remix. The Oric asked its questions one at a t
 |:---------------|:--------------------------------------------------------------|
 | `MenuInit`     | Once at the start: logo and trail characters into the font    |
 | `Menu`         | Shows the menu; A = `zAI`, 3 if idle, 1 for back to the title |
-| `InitHiscores` | Fills the table with the default entry                        |
+| `InitHiscores` | Fills the table with the default riders                       |
 | `ShowHiscores` | The table on the text screen                                  |
 | `HiscoreStep`  | A frame of its ride, glint and flash; nothing if it isn't up  |
 | `HiscoreGone`  | Puts the bikes away when the table goes                       |

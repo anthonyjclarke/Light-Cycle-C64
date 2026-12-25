@@ -1,7 +1,7 @@
 # Sound and Music
 
 Every sound the Remix makes and the music: what each one is, when the game plays it and the numbers that make it.
-This is how things stand at 0.16.0. The routines are in [the platform layer](PLATFORM_LAYER.md) and the plan for the
+This is how things stand at 0.17.0. The routines are in [the platform layer](PLATFORM_LAYER.md) and the plan for the
 soundtrack is in [the Remix plan](REMIX_PLAN.md).
 
 The Oric game had three sounds, all on its AY chip: the two engines, the rising sweep that starts a round and the
@@ -157,4 +157,4 @@ will fight the music for a voice.
   script that runs the game's routines in a 6502 simulator, and this project doesn't have one yet.
 - Getting the sounds out as WAVs or note data for someone else to work on. Proposed in the Remix plan, not built.
 - One engine on the shared voice while music plays, which the plan allows for.
-- Sounds for the menu, a bonus or a pick-up. There are none.
+- Sounds for the menu, a bonus or the bouncer. There are none.

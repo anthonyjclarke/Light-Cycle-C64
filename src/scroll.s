@@ -31,9 +31,9 @@
 
         .import SetPlainIrq, ArenaWall, MapRowLo, MapRowHi, Random
         .import MusicPlay, MusicOn
-        .import PickupShown, PickupWX, PickupWY, PickupDotX, PickupDotY
         .export InitScroll, ClearMap, ArenaOn, ArenaOff, ArenaHide, ViewUpdate, ViewSnap, ViewShake, BikeShapes
         .export BikeSrcLo, BikeSrcHi
+        .export ObjectAt, ObjShown, ObjWXLo, ObjWXHi, ObjWYLo, ObjWYHi, ObjDotX, ObjDotY
         .exportzp zBlast, zBlastWho, zFlash, zShard
         .exportzp zShownCX, zShownCY, zFrontHi, zArenaOn
 
@@ -61,8 +61,10 @@ DOT_SHAPE       = 1                     ; the map dot,
 BIKE_SHAPE2     = 2                     ; player 2's bike
 SHARD_SHAPE     = 3                     ; a piece of a crashed bike, 8 by 7, shown at double size
 SHARD_H         = 7
-PICKUP_SHAPE    = 4                     ; a boost pick-up, 16 by 16
-PICKUP_H        = 16
+PICKUP_SHAPE    = 4                     ; a boost pick-up, 16 by 16; the bouncer's two are BLADE_SHAPE
+OBJECT_H        = 16
+OBJECTS         = 2                     ; the pick-up and the bouncer
+        .assert BLADE_SHAPE = PICKUP_SHAPE + 1, error, "InitScroll makes them in one go"
 
 ; The bikes (bikes.inc, drawn in scripts/make_bikes.py) are multicolour
 ; sprites. Seen from the side a bike is 24x8 screen pixels, from above
@@ -339,23 +341,31 @@ InitScroll:
         dey
         dex
         bpl     :-
-        ldx     #SPRITE_LINES * 3 - 1   ; the pick-up: two bytes a line, and the third empty
-        lda     #0
+        ldx     #0                      ; the pick-up and the bouncer's two: two bytes a line, and
+        txa                             ; the third empty
 :       sta     SPRITE_SHAPES + PICKUP_SHAPE * 64,x
-        dex
-        bpl     :-
-        ldx     #PICKUP_H * 2 - 2
-        ldy     #(PICKUP_H - 1) * 3
-:       lda     PickupImage,x
+        inx
+        bne     :-
+        ldy     #0
+@object:
+        lda     PickupImage,x
         sta     SPRITE_SHAPES + PICKUP_SHAPE * 64,y
         lda     PickupImage + 1,x
         sta     SPRITE_SHAPES + PICKUP_SHAPE * 64 + 1,y
-        dey
-        dey
-        dey
-        dex
-        dex
-        bpl     :-
+        iny
+        iny
+        iny
+        inx
+        inx
+        txa
+        and     #OBJECT_H * 2 - 1
+        bne     @object
+        tya                             ; on to the next shape
+        clc
+        adc     #64 - OBJECT_H * 3
+        tay
+        cpx     #OBJECT_H * 2 * 3
+        bne     @object
         rts
 
 ; Empty the whole map. Until the next ArenaOn, plots go to the map only.
@@ -451,9 +461,10 @@ ArenaOn:
         bpl     @ptrs
         lda     #(SPRITE_SHAPES - $4000) / 64 + PICKUP_SHAPE
         sta     SCREEN_A + $3FC         ; until there's a crash sprite 4 is the pick-up and, down in
-        sta     SCREEN_B + $3FC         ; the pane, sprite 5 is its dot
-        lda     #(SPRITE_SHAPES - $4000) / 64 + DOT_SHAPE
+        sta     SCREEN_B + $3FC         ; the pane, sprite 5 is its dot. 6 and 7 are the bouncer
+        lda     #(SPRITE_SHAPES - $4000) / 64 + DOT_SHAPE       ; (its picture is set as it spins)
         sta     TEXT_SCREEN + $3FD
+        sta     TEXT_SCREEN + $3FF
 
         ldy     #0
         jsr     ViewSnap
@@ -1116,10 +1127,12 @@ PlaceSprites:
 
         lda     zShard                  ; the shards of a crash: four pieces flying out from the
         bne     :+                      ; crashed bike, zShard pixels from it so far
-        jmp     PlacePickup
+        jmp     PlaceObjects
 :       lda     #(SPRITE_SHAPES - $4000) / 64 + SHARD_SHAPE
-        sta     SCREEN_A + $3FC         ; sprite 4 may have been the pick-up
+        sta     SCREEN_A + $3FC         ; sprite 4 may have been the pick-up, and 6 the bouncer
         sta     SCREEN_B + $3FC
+        sta     SCREEN_A + $3FE
+        sta     SCREEN_B + $3FE
         ldy     zBlastWho
         jsr     CycleWorld
         lda     zWX                     ; the crash, relative to the view's corner
@@ -1207,63 +1220,115 @@ PlaceSprites:
         jmp     @shard
 :       rts
 
-; The boost pick-up, on sprite 4, and its dot on the pane's map, on 5.
-; It's shown while its last line is above the gap; the border covers it at
-; the other three sides. PickupWX and WY have its size added already.
-PlacePickup:
-        lda     PickupShown
-        beq     @done
+; The boost pick-up on sprite 4 and the bouncer on 6, with their dots on the
+; pane's map on 5 and 7. Each is shown while its last line is above the gap;
+; the border covers it at the other three sides. ObjWX and ObjWY have its
+; size added already.
+PlaceObjects:
+        ldx     #OBJECTS - 1
+@object:
+        lda     ObjShown,x
+        beq     @next
+        txa
+        asl     a
+        sta     zWho                    ; its place in the shards' registers
+        tay
         lda     zAI                     ; no map with two players
         beq     @arena
-        lda     PickupDotX
+        lda     ObjDotX,x
         clc
         adc     #RADAR_X0
-        sta     zPendShX + 1
-        lda     PickupDotY
+        sta     zPendShX + 1,y
+        lda     ObjDotY,x
         clc
         adc     #RADAR_Y0
-        sta     zPendShY + 1
-        lda     zPendSprOn
-        ora     #$20
+        sta     zPendShY + 1,y
+        lda     ShardBit + 1,y
+        ora     zPendSprOn
         sta     zPendSprOn
-@arena: lda     PickupWY
+@arena: lda     ObjWYLo,x
         sec
         sbc     zCam + 2
         tay
-        lda     PickupWY + 1
+        lda     ObjWYHi,x
         sbc     zCam + 3
-        bne     @done
+        bne     @next
         cpy     #VIEW_H + 1
-        bcs     @done
+        bcs     @next
         tya
-        adc     #SPR_Y0 - PICKUP_H      ; C is clear
-        sta     zPendShY
-        lda     PickupWX
+        adc     #SPR_Y0 - OBJECT_H      ; C is clear
+        ldy     zWho
+        sta     zPendShY,y
+        lda     ObjWXLo,x
         sec
         sbc     zCam
-        tay
-        lda     PickupWX + 1
+        sta     zDiff
+        lda     ObjWXHi,x
         sbc     zCam + 1
+        sta     zDiff + 1
         beq     @on
         cmp     #>(VIEW_W + 16)
-        bne     @done
-        cpy     #<(VIEW_W + 16)
-        bcs     @done
-@on:    sta     zDiff + 1
-        tya
+        bne     @next
+        lda     zDiff
+        cmp     #<(VIEW_W + 16)
+        bcs     @next
+@on:    lda     zDiff
         clc
         adc     #SPR_X0 - 16
-        sta     zPendShX
+        sta     zPendShX,y
         lda     zDiff + 1
         adc     #0
         beq     :+
-        lda     zPendSprMsb
-        ora     #$10
+        lda     ShardBit,y
+        ora     zPendSprMsb
         sta     zPendSprMsb
-:       lda     zPendSprOn
-        ora     #$10
+:       lda     ShardBit,y
+        ora     zPendSprOn
         sta     zPendSprOn
-@done:  rts
+@next:  dex
+        bpl     @object
+        rts
+
+; Object X (0 the pick-up, 1 the bouncer) has its top left at block (A, Y):
+; work out where its sprites go. They're wanted every tick, and for the
+; pick-up this is done once.
+ObjectAt:
+        pha
+        clc
+        adc     #2                      ; the map's dot is on its middle
+        ror     a                       ; (a block near 255 carries)
+        lsr     a
+        sta     ObjDotX,x
+        lda     #0
+        sta     ObjWXHi,x
+        sta     ObjWYHi,x
+        pla
+        asl     a
+        rol     ObjWXHi,x
+        asl     a
+        rol     ObjWXHi,x
+        clc
+        adc     #OBJECT_H               ; plus its size, so PlaceObjects' sums don't go below 0
+        sta     ObjWXLo,x
+        bcc     :+
+        inc     ObjWXHi,x
+:       tya
+        clc
+        adc     #2
+        lsr     a
+        lsr     a
+        sta     ObjDotY,x
+        tya
+        asl     a
+        rol     ObjWYHi,x
+        asl     a
+        rol     ObjWYHi,x
+        clc
+        adc     #OBJECT_H
+        sta     ObjWYLo,x
+        bcc     :+
+        inc     ObjWYHi,x
+:       rts
 
 ; Give each bike that's on the shape PlaceSprites chose for it.
 BikeShapes:
@@ -1324,10 +1389,61 @@ BikeShape:
         ldy     zShift
         rts
 
-        .segment "RODATA"
+        .segment "HIGH"                 ; at $A000: only ever read by the CPU, once the game is running
 
 BikeImages:
         .include "bikes.inc"
+
+PickupImage:    .byte   %00000011, %11000000    ; a bolt in a ring
+                .byte   %00001100, %00110000
+                .byte   %00110000, %11001100
+                .byte   %01000001, %10000010
+                .byte   %01000011, %10000010
+                .byte   %10000111, %00000001
+                .byte   %10001110, %00000001
+                .byte   %10011111, %11110001
+                .byte   %10001111, %11111001
+                .byte   %10000000, %01110001
+                .byte   %10000000, %11100001
+                .byte   %01000001, %11000010
+                .byte   %01000001, %10000010
+                .byte   %00110011, %00001100
+                .byte   %00001100, %00110000
+                .byte   %00000011, %11000000
+BladeImages:    .byte   %00000001, %10000000    ; the bouncer: a blade, and the same an eighth of a turn on
+                .byte   %00000011, %11000000
+                .byte   %00000011, %11000000
+                .byte   %00000111, %11100000
+                .byte   %00001111, %11110000
+                .byte   %00011111, %11111000
+                .byte   %01111110, %01111110
+                .byte   %11111100, %00111111
+                .byte   %11111100, %00111111
+                .byte   %01111110, %01111110
+                .byte   %00011111, %11111000
+                .byte   %00001111, %11110000
+                .byte   %00000111, %11100000
+                .byte   %00000011, %11000000
+                .byte   %00000011, %11000000
+                .byte   %00000001, %10000000
+                .byte   %00000000, %00000000
+                .byte   %01000000, %00000010
+                .byte   %00111000, %00011100
+                .byte   %00111111, %11111100
+                .byte   %00111111, %11111100
+                .byte   %00011111, %11111000
+                .byte   %00011110, %01111000
+                .byte   %00011100, %00111000
+                .byte   %00011100, %00111000
+                .byte   %00011110, %01111000
+                .byte   %00011111, %11111000
+                .byte   %00111111, %11111100
+                .byte   %00111111, %11111100
+                .byte   %00111000, %00011100
+                .byte   %01000000, %00000010
+                .byte   %00000000, %00000000
+
+        .segment "RODATA"
 
 ; By image: the bike heading 0 up, 1 right, 2 down, 3 left, then the four
 ; blast frames. The sprite's corner relative to the cycle's block, and the
@@ -1381,22 +1497,16 @@ ShardBit:       .byte   $10, $20, $40, $80
 ShardLeft:      .byte   0, 1, 0, 1
 ShardUp:        .byte   1, 1, 0, 0
 ShardFlat:      .byte   0, 1, 1, 0
-PickupImage:    .byte   %00000011, %11000000    ; a bolt in a ring
-                .byte   %00001100, %00110000
-                .byte   %00110000, %11001100
-                .byte   %01000001, %10000010
-                .byte   %01000011, %10000010
-                .byte   %10000111, %00000001
-                .byte   %10001110, %00000001
-                .byte   %10011111, %11110001
-                .byte   %10001111, %11111001
-                .byte   %10000000, %01110001
-                .byte   %10000000, %11100001
-                .byte   %01000001, %11000010
-                .byte   %01000001, %10000010
-                .byte   %00110011, %00001100
-                .byte   %00001100, %00110000
-                .byte   %00000011, %11000000
 ShardImage:     .byte   %00011000, %00111100, %01111110, %11111111, %01111110, %00111100, %00011000
 
         
+
+        .segment "BSS"
+
+ObjShown:       .res OBJECTS            ; not 0 while its sprites are on
+ObjWXLo:        .res OBJECTS            ; its place in pixels, plus OBJECT_H each way
+ObjWXHi:        .res OBJECTS
+ObjWYLo:        .res OBJECTS
+ObjWYHi:        .res OBJECTS
+ObjDotX:        .res OBJECTS            ; and on the pane's map
+ObjDotY:        .res OBJECTS
