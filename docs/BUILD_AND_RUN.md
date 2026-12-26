@@ -51,9 +51,6 @@ by name there. It uses whatever video standard VICE is set to. To try the other 
 x64sc -ntsc -autostart build/lightcycle-c64.prg
 ```
 
-`make run` also puts `build/scores.d64` in drive 8 for the hi-score table to be saved on. It's a blank disk made the
-first time and then left alone, so your scores are still there after a rebuild. `make clean` deletes it.
-
 ### The Disk
 
 ```bash
@@ -61,8 +58,7 @@ make d64
 ```
 
 This writes `build/lightcycle-c64.d64` with the game on it as `LIGHT CYCLE`. Load it with `LOAD"LIGHT CYCLE",8` and
-`RUN`. The hi-score table is saved on the same disk. `make d64` makes the disk afresh whenever the game has changed,
-and any scores on it go.
+`RUN`. `make d64` makes the disk afresh whenever the game has changed.
 
 ### Screenshots
 
@@ -72,8 +68,7 @@ make shots
 
 `make shots` boots the game headless at full speed five times and saves a screen from each to `build/shots/`: the
 intro picture, the menu, the hi-score table and two moments from the demo. Each is taken at a fixed cycle count, and
-the demo starts from a fixed random seed, with no disk drive attached, so the pictures come out the same every run
-until the game changes.
+the demo starts from a fixed random seed, so the pictures come out the same every run until the game changes.
 
 VICE can't press the C64's keys from the command line, so a headless run only ever sees the picture, the menu, the
 table and the demo. A screenshot shows that the game started and drew what it should. It isn't a play-through.

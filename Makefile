@@ -2,7 +2,7 @@
 #
 #   make          build/lightcycle-c64.prg
 #   make d64      disk image
-#   make run      start it in VICE, labels loaded into the monitor, with build/scores.d64 in drive 8
+#   make run      start it in VICE, labels loaded into the monitor
 #   make shots    headless boot in VICE, screenshots to build/shots/
 #   make clean    remove build/
 #
@@ -28,12 +28,11 @@
 NAME   := lightcycle-c64
 PRG    := build/$(NAME).prg
 D64    := build/$(NAME).d64
-SCORES := build/scores.d64
 CFG    := config/game.cfg
 
 # basic_stub must link first so main's CODE starts at $080D (SYS 2061)
 SOURCES := basic_stub.s main.s menu.s intro.s music.s game.s player.s ai.s arena.s explosion.s bonus.s pickup.s bouncer.s score.s hud.s oric_tables.s \
-           platform.s video.s plot.s scroll.s timing.s input.s sound.s disk.s zp.s
+           platform.s video.s plot.s scroll.s timing.s input.s sound.s zp.s
 OBJECTS := $(addprefix build/obj/,$(SOURCES:.s=.o))
 INCLUDES := $(wildcard src/*.inc)
 
@@ -61,14 +60,9 @@ d64: $(D64)
 $(D64): $(PRG)
 	c1541 -format "light cycle c64,lc" d64 $@ -write $(PRG) "light cycle" >/dev/null
 
-# A blank disk for the hi-score table, made once and then left alone, so scores last from run to run.
-$(SCORES): | build/obj
-	c1541 -format "lc scores,lc" d64 $@ >/dev/null
-
-# Mode 1 puts the program straight into memory. VICE's default starts it from a disk of its own in drive 8, which
-# clashes with the scores disk (?FILE NOT FOUND).
-run: $(PRG) $(SCORES)
-	x64sc -moncommands build/$(NAME).lbl -8 $(SCORES) -autostartprgmode 1 -autostart $(PRG)
+# Mode 1 puts the program straight into memory, which is quicker than VICE's default of loading it from a disk.
+run: $(PRG)
+	x64sc -moncommands build/$(NAME).lbl -autostartprgmode 1 -autostart $(PRG)
 
 shots: $(PRG)
 	python3 scripts/capture_screens.py

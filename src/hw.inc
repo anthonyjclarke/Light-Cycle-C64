@@ -3,7 +3,6 @@
 ; CPU port
 CPU_PORT        = $01
 MEM_IO_ONLY     = $35           ; RAM everywhere except I/O at $D000 (no BASIC/KERNAL)
-MEM_KERNAL      = $36           ; as MEM_IO_ONLY with the KERNAL at $E000 (disk.s)
 MEM_CHARROM     = $33           ; character ROM at $D000 (for copying the font)
 
 ; Hardware vectors (RAM under the KERNAL while MEM_IO_ONLY)
@@ -116,6 +115,10 @@ BLADE_SHAPE     = 5             ; the bouncer's two pictures, 16 by 16 (scroll.s
 SOUND_EFFECTS   = $00                   ; engines and the crash, no music
 SOUND_BOTH      = $80                   ; music on voices 1 and 2, the crash on voice 3
 SOUND_MUSIC     = $C0                   ; music on all three voices
+
+; The tunes, for MusicInit.
+TUNE_MENU       = 0                     ; the picture, the menu and the hi-score table
+TUNE_GAME       = 1
 
 KEY_LEFT        = $08
 KEY_RIGHT       = $09

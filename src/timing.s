@@ -10,7 +10,7 @@
         .include "zp.inc"
 
         .import MusicPlay, MusicOn
-        .export InitTiming, SetPlainIrq, NmiHandler, WaitTick, WaitTicks, Delay
+        .export InitTiming, SetPlainIrq, WaitTick, WaitTicks, Delay
 
 IRQ_LINE = 251                          ; bottom border, below the 200 visible lines
 

@@ -7,17 +7,16 @@
 ; M still steps the sound setting. Any other key goes back to the picture.
 ;
 ; The hi-score table is eight entries of an 8-character score and an
-; 8-character name. A human winner whose score beats an entry types a name,
-; and then the table is saved to disk. It's loaded again at the start
-; (disk.s). It has the menu's logo, dots and frame round it.
+; 8-character name, kept in memory until the C64 is switched off. A player
+; whose score beats an entry types a name. It has the menu's logo, dots and
+; frame round it.
 
         .include "hw.inc"
         .include "zp.inc"
 
         .import ClearText, TextOn, PrintText, WaitTick, GetKey
         .import SoundMode, ScoreP1, BikeSrcLo, BikeSrcHi
-        .import LoadScores, SaveScores
-        .export HiTable, LoadHiscores, HiscoreStep, HiscoreGone
+        .export HiscoreStep, HiscoreGone
         .export Menu, MenuInit, PaceSet, InitHiscores, ShowHiscores, HiscoreEntry
 
 AI_NONE         = %00                   ; as main.s: two players
@@ -44,7 +43,7 @@ PACES           = 3
 ENTRIES         = 8
 ENTRY           = 16                    ; 8 of score, 8 of name
 HI_ROW          = 11                    ; the first entry's row
-HI_PROMPT       = 23                    ; the prompt's row, and the disk messages'
+HI_PROMPT       = 23                    ; the prompt's row
 HI_COL          = 9
 NAME_LEN        = 8
 LINE_LEN        = 21                    ; a table row: rank, 2 spaces, score, 2 spaces, name
@@ -591,16 +590,6 @@ InitHiscores:
         bpl     @char
         rts
 
-; The table from disk, if there's one there. It can take a few seconds.
-LoadHiscores:
-        lda     #$20
-        ldx     #COL_GREY
-        jsr     ClearText
-        jsr     TextOn
-        ldx     #HiLoading - Lines
-        jsr     PrintLines
-        jmp     LoadScores
-
 ; The table on the text screen, with no entry picked out.
 ShowHiscores:
         lda     #$FF
@@ -706,8 +695,7 @@ HiscoreGone:
 ; Against the computer the score is player 1's, win or lose; with two
 ; players it's the winner's. If it beats an entry it goes into the table and
 ; the player types a name: up to eight characters, DEL to go back, RETURN to
-; finish. Then it's saved to disk. Returns carry set if the table is on the
-; screen.
+; finish. Returns carry set if the table is on the screen.
 HiscoreEntry:
         tax
         bmi     @no
@@ -800,19 +788,11 @@ HiscoreEntry:
         jsr     PutName
         inc     NameLen
         bne     @show
-@done:  ldx     #HiSaving - Lines
-        jsr     PrintLines
-        lda     $D015                   ; no sprites whilst the disk's busy: they take time from the
-        pha                             ; processor, and the KERNAL's timing with the drive is tight
-        lda     #0
-        sta     $D015
-        jsr     SaveScores
-        pla
-        sta     $D015
-        ldx     #HiSaved - Lines
-        bcc     :+
-        ldx     #HiNotSaved - Lines
-:       jsr     PrintLines
+@done:  lda     #' '                    ; the name's in: the prompt goes
+        ldx     #NAME_PROMPT_LEN - 1
+@wipe:  sta     TEXT_SCREEN + HI_PROMPT * 40 + HI_COL - 3,x
+        dex
+        bpl     @wipe
         sec
         rts
 
@@ -917,18 +897,6 @@ HiLines:
 HiPrompt:
         textline HI_PROMPT, HI_COL - 3, COL_GREY, TextName
         .byte   $FF
-HiLoading:
-        textline 12, 11, COL_GREY, TextLoading
-        .byte   $FF
-HiSaving:                               ; these three print over the prompt
-        textline HI_PROMPT, HI_COL - 3, COL_GREY, TextSaving
-        .byte   $FF
-HiSaved:
-        textline HI_PROMPT, HI_COL - 3, COL_GREY, TextSaved
-        .byte   $FF
-HiNotSaved:
-        textline HI_PROMPT, HI_COL - 3, COL_ORANGE, TextNotSaved
-        .byte   $FF
 
 TextOne:        .byte   "  ONE PLAYER V COMPUTER", STR_END
 TextTwo:        .byte   "  TWO PLAYERS", STR_END
@@ -942,10 +910,7 @@ TextHow:        .byte   "JOYSTICK OR CURSORS, FIRE OR RETURN", STR_END
 TextStop:       .byte   "RUN/STOP ENDS A GAME", STR_END
 TextHi:         .byte   "LIGHT CYCLE HEROES", STR_END
 TextName:       .byte   "TYPE YOUR NAME, THEN RETURN", STR_END
-TextLoading:    .byte   "LOADING HI-SCORES", STR_END
-TextSaving:     .byte   "SAVING TO DISK             ", STR_END
-TextSaved:      .byte   "SAVED TO DISK              ", STR_END
-TextNotSaved:   .byte   "NOT SAVED. CHECK THE DISK  ", STR_END
+NAME_PROMPT_LEN = * - TextName - 1
 
 PaceSlow:       .byte   "SLOW  ", STR_END
 PaceNormal:     .byte   "NORMAL", STR_END

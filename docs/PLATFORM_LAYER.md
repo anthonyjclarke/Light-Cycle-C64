@@ -16,7 +16,7 @@ from the source, and the plotting, video and timing routines also get exercised 
 
 `InitPlatform` (`platform.s`) takes the machine over once at start: interrupts off, BASIC and the KERNAL banked out
 (`$01 = $35`), CIA interrupts disabled, then `InitVideo`, `InitTiming`, `InitInput` and `InitSound`, and interrupts on.
-Only `disk.s` calls the ROMs afterwards. `ClearBss` (`main.s`) zeroes the variables.
+Nothing calls the ROMs afterwards. `ClearBss` (`main.s`) zeroes the variables.
 
 | Routine      | Module     | Contract                                                        |
 |:-------------|:-----------|:----------------------------------------------------------------|
@@ -105,7 +105,6 @@ straight afterwards, so nothing else ever sees it.
 | `$8000–$9FFF` | The map, 128×64 characters                                 |
 | `$A000–$BFFF` | The `HIGH` segment: intro, menu text and sprite pictures   |
 | `$C000–$C07F` | The hi-score table, 8 entries of 16 bytes                  |
-| `$C080`       | The drive number for the table                             |
 | `$C100–$CFFF` | The program's variables (BSS)                              |
 
 The `HIGH` segment is data that lives in the RAM under the BASIC ROM. A `.prg` loads in one piece, so the file
@@ -136,29 +135,6 @@ rebuilds for itself when it next comes on.
 `PaceSet` is the menu's pace: 0 slow, 1 normal, 2 fast. `PlayGame` doubles it and passes it to `SetupFrameCost` as
 the level the game starts at. A table entry is the score's 8 characters as the pane shows them, then 8 of name in
 screen codes.
-
-### The Table on Disk
-
-`disk.s` loads and saves the table through the KERNAL.
-
-| Routine      | Does                                                               |
-|:-------------|:-------------------------------------------------------------------|
-| `LoadScores` | Reads `LC SCORES` over the table; leaves it alone if there's none  |
-| `SaveScores` | Scratches the old file and writes a new one; C = 1 if it failed    |
-| `DiskOn`     | Frame interrupt off, sound down, the KERNAL in at `$E000`          |
-| `DiskOff`    | Closes the files and puts all that back                            |
-
-The file is 130 bytes: a version byte (1), the table's 128 bytes and a checksum. A file with the wrong version or
-checksum is ignored. The bikes round the table are turned off whilst it saves, because sprites take time from the
-processor and the KERNAL's timing with the drive is tight. Before and after writing, the drive's own message is read,
-which is how a protected or full disk is noticed.
-
-The KERNAL turns interrupts on for itself and its handler knows nothing of the VIC's, so the frame interrupt has to be
-off for the whole transfer. That means `zTick` stops and so does the music. The game's variables run a few bytes past
-`$90`, where the KERNAL's begin, so `DiskOn` keeps `$90–$9F` and `DiskOff` puts them back. The link fails if the
-game's zero page ever grows past `$9F`.
-
-`Start` reads the KERNAL's last-used drive number from `$BA` before it clears zero page, and keeps it in `DiskDevice`.
 
 ---
 
@@ -217,18 +193,19 @@ Each Oric effect has its SID equivalent in `sound.s`; the mapping is written up 
 | `ExplosionSfx` | `Explosion`'s AY table | Engines off, noise burst with long decay          |
 | `PickupSfx`    | –                      | A = ticks left of the rise; keeps X and Y         |
 
-The music is new in the remix and has no Oric routine behind it (`music.s`). The player and its one tune are
-placeholders; the three routines are the hook the real player will sit behind.
+The music is new in the remix and has no Oric routine behind it. The player is `music.s` and the tunes are in
+`tunes.inc`, which is data in the `HIGH` segment. [Sound and Music](SOUND.md#the-music) has how they're written.
 
 | Routine     | Contract                                                           |
 |:------------|:-------------------------------------------------------------------|
-| `MusicInit` | X = voices, 3 or 2: starts the tune; 2 leaves voice 3 to the crash |
+| `MusicInit` | A = `TUNE_MENU` or `TUNE_GAME`, X = voices, 3 or 2 (crash on 3)    |
 | `MusicPlay` | Once a frame, from the frame interrupts only; uses A, X and Y      |
 | `MusicStop` | Stops it and runs `InitSound`, keeping the volume                  |
 
 Both frame interrupts call `MusicPlay` while `MusicOn` is set: the plain one in `timing.s` and the arena's `IrqFrame`
 in `scroll.s`, as its last step. The arena has two interrupts a frame, `IrqFrame` and `IrqSplit` for the pane, and
-only `IrqFrame` plays music.
+only `IrqFrame` plays music. The player has two bytes of zero page to itself, `zMusic`, because it can interrupt
+anything.
 
 `SoundMode` says what a game plays: `SOUND_EFFECTS`, `SOUND_BOTH` or `SOUND_MUSIC` (`hw.inc`). While it has music in
 it, `EnginesOn`, `EnginesOff`, `EngineTone` and `StartSweep` leave the SID alone, and with `SOUND_MUSIC` so does
@@ -239,8 +216,8 @@ a game from it.
 
 ## Zero Page
 
-Declared in `zp.s`, imported through `zp.inc`; with the KERNAL banked out the game can use it from `$02` up to `$9F`
-([why it stops there](#the-table-on-disk)).
+Declared in `zp.s`, imported through `zp.inc`; with BASIC and the KERNAL banked out the game can use all of it
+from `$02` up.
 
 | Name                | Use                                          |
 |:--------------------|:---------------------------------------------|

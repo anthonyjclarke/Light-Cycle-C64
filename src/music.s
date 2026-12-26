@@ -1,15 +1,14 @@
-; Light Cycle C64 Remix - the music hook and a placeholder player
+; Light Cycle C64 Remix - the music player
 ;
-; The interface is the one the real player will have (docs/REMIX_PLAN.md,
-; Soundtrack): MusicInit starts a tune and MusicPlay is called once a frame
-; from the frame interrupt. Behind it for now is a small placeholder
-; player with one short looping tune, there so the game is built with
-; music running. A tracker's player and tunes replace both later.
+; MusicInit starts a tune and MusicPlay is called once a frame from the
+; frame interrupt. The tunes themselves are in tunes.inc, with a note there
+; on how they're written.
 ;
-; The tune is three tracks, one a voice, in one table under 256 bytes.
-; A track is pairs of bytes: a note (0 = rest) and a length in frames,
-; ending with $FF, which goes back to the track's start. Each voice has
-; one fixed sound.
+; Each voice works through a list of patterns, and a pattern is notes and
+; rests with lengths and instruments. An instrument is an envelope and a
+; waveform with some movement: a pulse width that sweeps, vibrato, a chord
+; played as a fast arpeggio, or a drum's falling pitch. A tune can also put
+; voices through the filter, which opens and closes slowly.
 ;
 ; Pitches are right on PAL and about 4% sharp on NTSC, like the engines
 ; (sound.s). The tempo is kept on NTSC by leaving out every sixth call.
@@ -24,43 +23,71 @@
         .import InitSound, SetVolume, EffectVoice
         .export MusicInit, MusicPlay, MusicStop, MusicOn
 
-STEP            = 6                     ; frames to a sixteenth note: 125 beats a minute on PAL
-GATE_EARLY      = 2                     ; frames before its end that a note is released
-TRACK_END       = $FF
 GATE            = $01
+GATE_EARLY      = 2                     ; frames before its end that a note is released
+VIBRATO_AFTER   = 12                    ; frames into a note before its vibrato starts
+FILTER_LOW      = $18                   ; the filter's cutoff goes from here to here + 63
+SID_CUTOFF      = SID + $16
+SID_FILTER      = SID + $17
+LOW_PASS        = $10
+
+; What a pattern is made of. A note is 1 to 48, C2 to B5.
+PATTERN_END     = 0
+REST            = $7F
+.define LEN(steps)      ($80 + (steps))         ; the notes from here on last this many sixteenths, 1 to 16
+.define INS(number)     ($C0 + (number))        ; and are played on this instrument
+; What a voice's list is made of: pattern numbers, 0 to $3F, and these.
+.define UP(semitones)   ($60 + (semitones))     ; move the patterns from here on up, or down if it's negative
+AGAIN           = $FF                   ; back to the start of the list
 
         .segment "CODE"
 
 ; Start tune A from its beginning on X voices: 3, or 2 to leave voice 3
-; to the crash. There's only tune 0 so far, and A is ignored. Safe to call
-; with the interrupt running.
+; to the crash. Safe to call with the interrupt running.
 MusicInit:
         dex
         stx     MusTop
+        tay
         lda     #0
         sta     MusicOn
         ldx     #$18                    ; every voice silent, filter off
 @clear: sta     SID,x
         dex
         bpl     @clear
-        jsr     EffectVoice             ; used only when the music leaves voice 3 alone
-        ldx     MusTop
-@voice: ldy     SidOffset,x
-        lda     VoicePulse,x
-        sta     SID_V1 + 3,y
-        lda     VoiceAD,x
-        sta     SID_V1 + 5,y
-        lda     VoiceSR,x
-        sta     SID_V1 + 6,y
-        lda     TrackStart,x
+        lda     TuneFrames,y            ; where the tune's note lengths are
+        sta     MusFrames
+        lda     TuneFilter,y
+        sta     SID_FILTER
+        beq     :+
+        lda     #LOW_PASS
+:       sta     MusMode
+        lda     TuneVoices,y            ; its three lists' starts
+        tay
+        ldx     #0
+@voice: lda     ListStart,y
+        sta     MusStart,x
+        sta     MusList,x
+        lda     #<EMPTY                 ; the first call goes straight to the list
+        sta     MusPat,x
+        lda     #0
         sta     MusPos,x
-        lda     #1                      ; the first call fetches each voice's first note
+        sta     MusUp,x
+        sta     MusSweep,x
+        sta     MusWave,x
+        sta     MusIns,x
+        lda     #1
         sta     MusLeft,x
-        dex
-        bpl     @voice
+        iny
+        inx
+        cpx     #3
+        bne     @voice
+        lda     #0
+        sta     MusCut
+        jsr     EffectVoice             ; used only when the music leaves voice 3 alone
         lda     #6
         sta     MusSkip
         lda     zVolume                 ; the clear took the volume with it
+        ora     MusMode
         sta     SID_VOLUME
         inc     MusicOn
         rts
@@ -87,60 +114,240 @@ MusicPlay:
         lda     #6
         sta     MusSkip
 @rts:   rts
-@go:    ldx     MusTop
-@voice: ldy     SidOffset,x
+@go:    lda     MusMode
+        beq     @start
+        ora     zVolume                 ; every frame, as the volume may have been set since
+        sta     SID_VOLUME
+        inc     MusCut                  ; the cutoff, up and down in ten seconds
+        lda     MusCut
+        bpl     :+
+        eor     #$FF
+:       lsr     a
+        adc     #FILTER_LOW
+        sta     SID_CUTOFF
+@start: ldx     MusTop
+Voice:  ldy     SidOffset,x
         dec     MusLeft,x
-        beq     @next
-        lda     MusLeft,x
-        cmp     #GATE_EARLY
-        bne     @cont
-        lda     VoiceWave,x             ; gate off: the release starts
-        sta     SID_V1 + 4,y
-@cont:  dex
-        bpl     @voice
-        rts
+        bne     :+
+        jmp     NextNote
+:       lda     MusLeft,x
+        cmp     #GATE_EARLY + 1
+        lda     MusWave,x
+        bcs     @wave
+        and     #<~GATE                 ; the release starts
+@wave:  sta     SID_V1 + 4,y
 
-@next:  sty     MusSid
+        lda     MusFall,x
+        beq     @arp
+        sta     MusTmp                  ; a drum: its pitch falls
+        lda     MusHi,x
+        sec
+        sbc     MusTmp
+        bcs     :+
+        lda     #0
+:       sta     MusHi,x
+        sta     SID_V1 + 1,y
+        jmp     VoiceDone
+
+@arp:   lda     MusArp,x
+        beq     @vib
+        dec     MusStep,x               ; a chord: the next of its three notes
+        bpl     :+
+        lda     #2
+        sta     MusStep,x
+        lda     MusArp,x
+:       clc
+        adc     MusStep,x
+        tay
+        lda     Chords - 1,y
+        clc
+        adc     MusNote,x
+        asl     a
+        tay
+        lda     Pitch + 1,y
+        pha
+        lda     Pitch,y
+        ldy     SidOffset,x
+        sta     SID_V1 + 0,y
+        pla
+        sta     SID_V1 + 1,y
+        jmp     Sweep
+
+@vib:   lda     MusVib,x
+        beq     Sweep
+        inc     MusAge,x
+        lda     MusAge,x
+        cmp     #VIBRATO_AFTER
+        bcc     Sweep
+        and     #$04                    ; four frames up, four down
+        bne     @down
+        clc
+        lda     MusLo,x
+        adc     MusVib,x
+        sta     MusLo,x
+        bcc     @bend
+        inc     MusHi,x
+        bcs     @bend
+@down:  sec
+        lda     MusLo,x
+        sbc     MusVib,x
+        sta     MusLo,x
+        bcs     @bend
+        dec     MusHi,x
+@bend:  lda     MusLo,x
+        sta     SID_V1 + 0,y
+        lda     MusHi,x
+        sta     SID_V1 + 1,y
+
+; The pulse width, between $0400 and $0BF0.
+Sweep:  lda     MusRate,x
+        beq     VoiceDone
+        clc
+        adc     MusSweep,x
+        sta     MusSweep,x
+        bpl     :+
+        eor     #$FF
+:       sta     MusTmp
+        asl     a
+        asl     a
+        asl     a
+        asl     a
+        sta     SID_V1 + 2,y
+        lda     MusTmp
+        lsr     a
+        lsr     a
+        lsr     a
+        lsr     a
+        clc
+        adc     #$04
+        sta     SID_V1 + 3,y
+VoiceDone:
+        dex
+        bmi     :+
+        jmp     Voice
+:       rts
+
+; The next thing in voice X's pattern.
+NextNote:
+        ldy     MusPat,x
+        lda     PatternLo,y
+        sta     zMusic
+        lda     PatternHi,y
+        sta     zMusic + 1
         ldy     MusPos,x
-        lda     Tune,y
-        cmp     #TRACK_END
-        bne     @note
-        ldy     TrackStart,x
-        lda     Tune,y
-@note:  sta     MusNote
+@read:  lda     (zMusic),y
         iny
-        lda     Tune,y
-        sta     MusLeft,x
+        cmp     #PATTERN_END
+        beq     @list
+        cmp     #$80
+        bcc     @note
+        cmp     #INS(0)
+        bcs     @ins
+        sty     MusTmp                  ; a length
+        and     #$1F
+        clc
+        adc     MusFrames
+        tay
+        lda     Frames - 1,y
+        sta     MusLen,x
+        ldy     MusTmp
+        bne     @read
+@ins:   and     #$1F
+        sta     MusIns,x
+        bpl     @read
+
+@list:  ldy     MusList,x               ; the pattern's done
+@item:  lda     Lists,y
         iny
+        cmp     #AGAIN
+        bne     :+
+        ldy     MusStart,x
+        jmp     @item
+:       cmp     #$40
+        bcc     @pat
+        sbc     #UP(0)
+        sta     MusUp,x
+        jmp     @item
+@pat:   sta     MusPat,x
+        tya
+        sta     MusList,x
+        lda     #0
+        sta     MusPos,x
+        beq     NextNote
+
+@note:  sta     MusTmp
         tya
         sta     MusPos,x
-        ldy     MusSid
-        lda     MusNote
-        beq     @cont                   ; a rest: the gate is already off
-        stx     MusVoice
-        asl
-        tax
-        lda     Pitch,x
-        sta     SID_V1 + 0,y
-        lda     Pitch + 1,x
-        sta     SID_V1 + 1,y
-        ldx     MusVoice
-        lda     VoiceWave,x
-        ora     #GATE
-        sta     SID_V1 + 4,y
-        jmp     @cont
+        lda     MusLen,x
+        sta     MusLeft,x
+        lda     MusTmp
+        cmp     #REST
+        bne     @play
+        lda     MusWave,x
+        and     #<~GATE
+        sta     MusWave,x
+        jmp     VoiceDone
 
-        .segment "RODATA"
+@play:  clc
+        adc     MusUp,x
+        sta     MusNote,x
+        ldy     MusIns,x
+        lda     InsArp,y
+        sta     MusArp,x
+        lda     InsVib,y
+        sta     MusVib,x
+        lda     InsRate,y
+        sta     MusRate,x
+        lda     InsWave,y
+        sta     MusWave,x
+        lda     InsAD,y
+        pha
+        lda     InsSR,y
+        pha
+        lda     #0
+        sta     MusAge,x
+        sta     MusStep,x
+        lda     InsFall,y
+        sta     MusFall,x
+        beq     @pitch
+        lda     InsHi,y                 ; a drum: a frame of its first sound, then the one that falls
+        sta     MusHi,x
+        lda     InsHitHi,y
+        pha
+        lda     InsHit,y
+        ldy     SidOffset,x
+        sta     SID_V1 + 4,y
+        pla
+        sta     SID_V1 + 1,y
+        bne     @env
+@pitch: lda     MusNote,x
+        asl     a
+        tay
+        lda     Pitch,y
+        sta     MusLo,x
+        lda     Pitch + 1,y
+        sta     MusHi,x
+        ldy     SidOffset,x
+        sta     SID_V1 + 1,y
+        lda     MusLo,x
+        sta     SID_V1 + 0,y
+        lda     MusRate,x
+        bne     :+
+        lda     #$08                    ; no sweep: a square wave
+        sta     SID_V1 + 3,y
+:       lda     MusWave,x
+        sta     SID_V1 + 4,y
+@env:   pla
+        sta     SID_V1 + 6,y
+        pla
+        sta     SID_V1 + 5,y
+        jmp     VoiceDone
+
+        .segment "HIGH"                 ; at $A000, read once the game is running
 
 SidOffset:      .byte   0, 7, 14
 
-; The three sounds: a pulse bass, a sawtooth lead and a soft triangle.
-VoiceWave:      .byte   $40, $20, $10
-VoicePulse:     .byte   $08, $00, $00   ; pulse width high byte: $0800 is 50%
-VoiceAD:        .byte   $08, $0A, $58
-VoiceSR:        .byte   $A6, $88, $C9
-
-; SID values for C2 to B5 on PAL: frequency * 2^24 / 985248. Entry 0 is the rest.
+; SID values for C2 to B5 on PAL: frequency * 2^24 / 985248. Notes start at 1.
 Pitch:
         .word   $0000, $045A, $049C, $04E2, $052D, $057B, $05CF
         .word   $0627, $0685, $06E8, $0751, $07C1, $0837, $08B4
@@ -150,84 +357,34 @@ Pitch:
         .word   $1F02, $20DA, $22CE, $24E0, $2711, $2964, $2BDA
         .word   $2E76, $3139, $3426, $3740, $3A89, $3E04, $41B4
 
-; A note's number: octave 2 to 5, semitone 0 (C) to 11 (B).
-.define NOTE(octave, semitone) (1 + ((octave) - 2) * 12 + (semitone))
-nC = 0
-nD = 2
-nE = 4
-nF = 5
-nG = 7
-nA = 9
-nB = 11
-
-; One note: its number and its length in sixteenths.
-.macro  play    note, length
-        .byte   note, (length) * STEP
-.endmacro
-
-; A bar of bass: the root in eighths, jumping up an octave on the off beats.
-.macro  bassbar octave, semitone
-        play    NOTE(octave, semitone), 2
-        play    NOTE(octave, semitone), 2
-        play    NOTE((octave) + 1, semitone), 2
-        play    NOTE(octave, semitone), 2
-        play    NOTE(octave, semitone), 2
-        play    NOTE((octave) + 1, semitone), 2
-        play    NOTE(octave, semitone), 2
-        play    NOTE((octave) + 1, semitone), 2
-.endmacro
-
-; The placeholder: four bars, A minor, F, C, G, about 7.7 seconds a time round.
-Tune:
-Bass:   bassbar 2, nA
-        bassbar 2, nF
-        bassbar 3, nC
-        bassbar 2, nG
-        .byte   TRACK_END
-
-Lead:   play    NOTE(5, nE), 4
-        play    NOTE(5, nC), 2
-        play    NOTE(4, nA), 2
-        play    NOTE(5, nC), 4
-        play    NOTE(5, nE), 4
-
-        play    NOTE(5, nF), 4
-        play    NOTE(5, nC), 2
-        play    NOTE(4, nA), 2
-        play    NOTE(5, nC), 4
-        play    NOTE(5, nF), 4
-
-        play    NOTE(5, nE), 4
-        play    NOTE(5, nC), 2
-        play    NOTE(4, nG), 2
-        play    NOTE(5, nC), 4
-        play    NOTE(5, nE), 4
-
-        play    NOTE(5, nD), 4
-        play    NOTE(4, nB), 2
-        play    NOTE(4, nG), 2
-        play    NOTE(4, nB), 4
-        play    NOTE(5, nD), 4
-        .byte   TRACK_END
-
-Pad:    play    NOTE(4, nE), 16
-        play    NOTE(4, nF), 16
-        play    NOTE(4, nG), 16
-        play    NOTE(4, nG), 8
-        play    NOTE(4, nB), 8
-        .byte   TRACK_END
-TuneEnd:
-        .assert TuneEnd - Tune <= 256, error, "the tune's three tracks share one 256-byte table"
-
-TrackStart:     .byte   Bass - Tune, Lead - Tune, Pad - Tune
+        .include "tunes.inc"
 
         .segment "BSS"
 
 MusicOn:        .res 1                  ; non-zero while a tune is playing
 MusTop:         .res 1                  ; the highest voice the music has: 2, or 1
 MusSkip:        .res 1                  ; NTSC: calls until the next one left out
-MusPos:         .res 3                  ; each voice's place in Tune
-MusLeft:        .res 3                  ; frames left of each voice's note
-MusSid:         .res 1
-MusNote:        .res 1
-MusVoice:       .res 1
+MusFrames:      .res 1                  ; the tune's note lengths, in Frames
+MusMode:        .res 1                  ; LOW_PASS if the tune uses the filter, or 0
+MusCut:         .res 1                  ; where the filter's sweep has got to
+MusTmp:         .res 1
+; The rest are one for each voice.
+MusStart:       .res 3                  ; the start of its list, and the next item in it
+MusList:        .res 3
+MusPat:         .res 3                  ; its pattern, and its place in that
+MusPos:         .res 3
+MusUp:          .res 3                  ; semitones added to its notes
+MusLen:         .res 3                  ; frames to a note, and frames left of this one
+MusLeft:        .res 3
+MusIns:         .res 3
+MusNote:        .res 3
+MusWave:        .res 3
+MusLo:          .res 3                  ; pitch
+MusHi:          .res 3
+MusFall:        .res 3                  ; the instrument's movements, 0 for none
+MusArp:         .res 3
+MusVib:         .res 3
+MusRate:        .res 3
+MusStep:        .res 3                  ; places in them
+MusAge:         .res 3
+MusSweep:       .res 3

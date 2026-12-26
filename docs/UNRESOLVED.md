@@ -10,7 +10,6 @@ What I haven't settled yet about the remix. When one is answered it moves to Res
 |:---|:-----------------------------------------------------------|:---------------|
 | 5  | Which of the Oric's rules change, and what gets added?     | Phase 6        |
 | 6  | Does the PSS name stay on the intro picture?               | Before release |
-| 9  | Who writes the music, and in what tracker?                 | Phase 4        |
 | 12 | Do the program, disk and repo take the Remix name?         | Before release |
 
 **5.** Part answered on 22-12-2026: designed arenas of walls and pillars are added, played in a set order, all full size
@@ -22,10 +21,6 @@ any other [moving objects](REMIX_PLAN.md#proposed-moving-objects-to-avoid) are s
 
 **6.** The starting code still has the faithful version's intro picture, which is based on the PSS cassette inlay and
 carries the PSS logo. For the C16 version I decided on my own picture with no publisher's name.
-
-**9.** The plan assumes GoatTracker 2. The tunes could be mine, drafted for me to judge by ear, or someone else's with
-permission.
-From 0.6.0 a placeholder plays: a small player and a four-bar tune, both there only to get the hook in.
 
 **12.** The program is still `lightcycle-c64.prg`, the disk is `LIGHT CYCLE` and the repo is `Light-Cycle-C64`. The
 docs already use the full name.
@@ -45,6 +40,7 @@ docs already use the full name.
 | 11 | Does the pace stay on the Oric's timing?              | No, its own, rising by round    | 22-12-2026 |
 | 13 | What goes on the walls and the grid?                  | Studs; the glow came out        | 21-12-2026 |
 | 8  | How do two players share a scrolling arena?           | They get one-screen arenas      | 23-12-2026 |
+| 9  | Who writes the music, and in what tracker?            | Drafted for me, with no tracker | 26-12-2026 |
 
 4 and 7 rested on the Phase 1 scroll test, which held up, and the game has run on the scrolling arena since 0.3.0
 ([remix plan](REMIX_PLAN.md#phase-1-the-scroll-test)).
@@ -52,6 +48,9 @@ docs already use the full name.
 On 8, they're built in 0.11.0 ([remix plan](REMIX_PLAN.md#one-screen-arenas-as-built)). Split screen could still come
 later. I've played it since and the pace is right. Bonus blocks were too frequent, and from 0.11.1 how often
 they come depends on the pace.
+
+On 9, there are two tunes from 0.18.0, played by the remix's own player ([Sound and Music](SOUND.md#the-music)). I've
+played it since and the music feels right.
 
 On 10, "both" is the tune on two voices and the crash on the third, with no engine drones. Whether one engine should
 share that third voice with the crash is still to try. From 0.10.0 the setting is the SOUND row on
@@ -70,4 +69,5 @@ On 1, I'd settled on 24×8 for every heading, but a sprite is only 21 lines tall
 ## Not Tested
 
 The keyboard, joysticks and SID sounds had never been tried by hand when the faithful version was frozen. That's still
-the case for the joysticks here. I've played the remix on the keyboard, and the sound is fine.
+the case for the joysticks here. I've played the remix on the keyboard, and the effects, the tunes and typing a
+name into the hi-score table are all fine.

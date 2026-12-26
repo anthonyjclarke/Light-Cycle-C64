@@ -1,6 +1,6 @@
 # Light Cycle C64 Remix
 
-![Release v0.17.0](docs/images/badges/release.svg)
+![Release v0.18.0](docs/images/badges/release.svg)
 ![Platform Commodore 64](docs/images/badges/platform.svg)
 ![Video PAL and NTSC](docs/images/badges/video.svg)
 ![Toolchain cc65](docs/images/badges/toolchain.svg)
@@ -46,9 +46,10 @@ one screen, so both of you can see everything. It runs on PAL and NTSC from the 
 
 Underneath, the rules are still the Oric's. The pace is the remix's own and goes up each round. The cycles are sprites
 with a sprite blast when one crashes, boost runs out and there are pick-ups to top it up, a bouncer roams the later
-rounds, there are five arenas to ride through, and there's a menu with a hi-score table that's saved to disk. The music hook is in, playing a short placeholder
-tune, and the menu sets the pace and what a game plays: music and effects, music only or effects only. None of the
-artwork or sound is final. I've played it on the keyboard and the sound is fine. The joysticks are still to check.
+rounds, there are five arenas to ride through, and there's a menu with a hi-score table. There's a
+tune for the menu and another for the game, and the menu sets the pace and what a game plays: music and effects, music
+only or effects only. None of the artwork or sound is final. I've played it on the keyboard, and the effects and both
+tunes are good. The joysticks are still to check.
 
 What I haven't settled is in the [open questions](docs/UNRESOLVED.md). The
 [remix plan](docs/REMIX_PLAN.md) has every phase and its state, the decisions and the options I weighed up, and the
@@ -82,8 +83,8 @@ LOAD"LIGHT CYCLE",8
 RUN
 ```
 
-Press RETURN after each line, and wait for `READY.` before typing `RUN`. Leave the disk in the drive while you play,
-because your hi-scores are saved on it.
+Press RETURN after each line, and wait for `READY.` before typing `RUN`. Your hi-scores stay until you
+switch the C64 off.
 
 ### Starting a Game
 

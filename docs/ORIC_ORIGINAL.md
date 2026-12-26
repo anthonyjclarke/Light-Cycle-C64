@@ -48,7 +48,7 @@ The Remix column is the game as it stands now, not where it's heading.
 | Scores, lives | Status rows under the arena  | A fixed pane with a map         |
 | Sound chip    | AY-3-8912                    | SID                             |
 | Menus         | Volume, players, speed       | One menu: players, pace, sound  |
-| Hi-scores     | Eight Light Cycle Heroes     | Eight, saved to disk            |
+| Hi-scores     | Eight Light Cycle Heroes     | Eight, kept in memory           |
 | Boost         | As long as it's held         | A bar that drains and refills   |
 | Pick-ups      | None                         | Half a bar of boost             |
 | Hazards       | All stand still              | A bouncer that roams the arena  |

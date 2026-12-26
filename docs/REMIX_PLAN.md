@@ -224,24 +224,24 @@ two voices with effects on the third, engines and effects with no music, or a me
 which is what a lot of C64 games offered. The two engine drones are the casualty if music plays during a game: there's
 room for one engine voice at most, shared with the crash and pick-up sounds.
 
-The hook goes in early, playing a placeholder, so the rest of the game is built with sound running. Who writes the
-real tunes is an open question.
+The hook goes in early, playing a placeholder, so the rest of the game is built with sound running.
 
 ### What Was Built
 
-From 0.6.0 the hook is in (`src/music.s`), playing a placeholder: a small player in the main program and one
-four-bar tune. [Sound and Music](SOUND.md) has what it plays and how. It's less than the proposal above.
+From 0.6.0 the hook was in (`src/music.s`), playing a placeholder: a small player and one four-bar tune. On 26-12-2026 I
+dropped the tracker idea in favour of a better player of our own and two tunes drafted for me to judge by ear.
+0.18.0 has them, and I've played it since and the music feels right. [Sound and Music](SOUND.md#the-music) has the tunes, how they're written and what they cost.
 
-I don't have GoatTracker set up, so the two things I wanted to confirm about it are still unconfirmed, and the real
-player still belongs under the BASIC ROM at `$A000`. The placeholder is in the main program because it's small.
+The player is in the main program and the tunes are under the BASIC ROM. A tune is typed in as note names, so it needs
+no tracker, but it also means nobody can hand me a tune from one without converting it.
 
 How the voices are shared during a game is a setting, which I decided on 22-12-2026: music and effects, music only
 or effects only. It's `SoundMode`, and from 0.10.0 it's the SOUND row on the menu.
 
 With music and effects there are no engine drones and the tune loses its third part. The plan allowed for one engine
 on the shared voice at most; I haven't built that, so it's still an option. The round-start engine sweep is skipped
-while music plays, but the round waits the same 2.6 seconds. Effects aren't going through a tracker player's effect
-channel, since there's no tracker player yet. The demo plays the same as it did before.
+while music plays, but the round waits the same 2.6 seconds. Effects don't go through the music
+player at all: the crash simply has voice 3 to itself. The demo plays the same as it did before.
 
 ---
 
@@ -261,7 +261,7 @@ it could go, each one independent of the others.
 | Boost energy      | Done in 0.15.0                                   |
 | Smarter computer  | Done in 0.13.0                                   |
 | Options           | Speed, volume, music, controls, PAL/NTSC shown   |
-| Hi-scores on disk | Done in 0.12.0                                   |
+| Hi-scores on disk | Done in 0.12.0, taken out again in 0.18.0        |
 
 With four block states, every computer cycle shares one trail colour, as the enemies did in the arcade games. That
 also means derez can only wipe the computer's trails all together, or not at all.
@@ -283,7 +283,7 @@ to put things on the playing field that move, so a clear run isn't safe just bec
 
 There are no sprites left for another. The bikes and their dots have four, and the pick-up and the bouncer have the
 other four until a crash wants them for its shards. A second baddie in view would need one of those shared or reused
-further down the screen. The program has about 1,700 bytes left and the game loop is already near what the C64 can run
+further down the screen. The program has about 1,900 bytes left and the game loop is already near what the C64 can run
 at the top pace, so anything more has to be measured.
 
 Still to decide, for any more of them:
@@ -311,8 +311,8 @@ later. Several computer cycles and derez aren't started.
 
 The program was nearly full by then: about 70 bytes were left below `$4000` at 0.8.0, and about 190 once the glow came
 out in 0.8.2. Moving the intro picture's data to the RAM at `$A000` in 0.10.0 made the room for the menu, and
-moving the menu's text and the sprite pictures there in 0.17.0 made room for the bouncer. There's about 1,700 bytes free
-at 0.17.0.
+moving the menu's text and the sprite pictures there in 0.17.0 made room for the bouncer. There were about 1,700 bytes
+free at 0.17.0. At 0.18.0 there are about 1,900, with the tunes in and the disk saving out.
 
 ### The Pace As Built
 
@@ -452,7 +452,7 @@ though the title picture still uses it. The memory map as it is now is in
 | `$5800–$5FFF` | Status font and radar characters                  |
 | `$6000–$7FFF` | Title bitmap; more sprite shapes during the game  |
 | `$8000–$9FFF` | The world map                                     |
-| `$A000–$BFFF` | Intro (0.10.0), menu text, sprites (0.17.0); music |
+| `$A000–$BFFF` | Intro, menu text, sprites, tunes (0.18.0)         |
 | `$C000–$C0FF` | Hi-score table                                    |
 | `$C100–$CFFF` | The variables (from 0.6.0), and arena layouts     |
 
@@ -469,10 +469,10 @@ extra areas for the map, the music and the overflow.
 | 1     | Test build: block arena, scroll, bottom split           | Done 21-12-2026 |
 | 2     | Game logic on the block map; new speed model            | Part done       |
 | 3     | Bike sprites, explosion, camera                         | Part done       |
-| 4     | Music hook and effect sharing, placeholder tune         | Part done       |
+| 4     | Music hook and effect sharing, placeholder tune         | Done 26-12-2026 |
 | 5     | Status pane, radar, palettes                            | Part done       |
 | 6     | Arenas, several computer cycles, pick-ups, derez        | Part done       |
-| 7     | Menus, options, hi-score table and disk saving          | Part done       |
+| 7     | Menus, options, hi-score table                          | Part done       |
 | 8     | Title picture, real music, PAL/NTSC pass                | Proposed        |
 | 9     | Release: `.prg`, `.d64`, handbook                       | Proposed        |
 
@@ -808,15 +808,9 @@ since started games from the menu by hand.
 
 ### Saving the Table
 
-From 0.12.0 the table is saved to disk and loaded at the start (`src/disk.s`). It takes about 550 bytes of the program,
-messages included.
-
-The save scratches the old file and writes a new one, which is the simplest way. If the power goes in between, the
-file is lost. The safer way is to write under a second name, scratch the old one and rename, and it's worth doing if
-that ever matters. The drive has a save-and-replace command too, but it has a well-known bug that can damage a disk.
-
-I've checked it in VICE on an emulated 1541: saving, replacing and loading on PAL and NTSC, from drive 8 and drive 9,
-and with no drive, no disk, a protected disk, a full disk and a damaged file. It hasn't been on a real drive.
+From 0.12.0 to 0.17.0 the table was saved to disk and loaded at the start. On 26-12-2026 I took it out to free the
+memory, so from 0.18.0 the scores last until the C64 is switched off. That gave back about 440 bytes of the program,
+130 under the BASIC ROM and 150 of variables. If I ever want it back, `src/disk.s` is in the repo's history at 0.17.0.
 
 ### Dressing the Hi-Score Table
 

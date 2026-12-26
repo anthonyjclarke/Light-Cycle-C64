@@ -2,6 +2,29 @@
 
 ---
 
+## [0.18.0] 26-12-2026 – Two tunes
+
+### Added
+
+- A tune for the intro picture, the menu and the hi-score table: 24 bars in D minor, 54 seconds before it repeats.
+- A faster one for the game, 32 bars in E minor, 51 seconds long, with the drums and bass sharing a voice.
+
+### Changed
+
+- The music player is new. It has patterns that can be moved to another key, instruments with drums, chords, vibrato
+  and sweeping pulse widths, and the SID's filter. The tunes are in `src/tunes.inc`.
+- The tunes and the table of pitches sit under the BASIC ROM.
+- The hi-score table stays in memory until the C64 is switched off. The game starts without the pause to look for a
+  disk, and `make run` no longer needs a scores disk.
+
+### Removed
+
+- The four-bar placeholder tune.
+- Saving the hi-score table to disk and loading it again, with its messages, to free the memory: about 440 bytes of the
+  program, which has about 1,900 left, and 130 under the BASIC ROM.
+
+---
+
 ## [0.17.0] 23-12-2026 – The bouncer
 
 ### Added

@@ -1,6 +1,6 @@
 # How to Play
 
-This is how *Light Cycle C64 Remix* plays at 0.17.0, part way through Phases 2 to 7. The game underneath is still my
+This is how *Light Cycle C64 Remix* plays at 0.18.0, part way through Phases 2 to 7. The game underneath is still my
 Oric one: the same rounds, lives and scoring. What's new is where it happens, a scrolling arena several screens
 across, and a computer player that puts up more of a fight. I've played it by hand in VICE, on the keyboard, and the
 sound is fine. The joysticks are still to check.
@@ -40,7 +40,7 @@ RUN/STOP ends a game and goes back to the menu.
 
 PACE sets how fast the first round is: SLOW, NORMAL or FAST. It starts on NORMAL.
 
-A short placeholder tune plays over the intro picture, the menu and the table. What a game plays is the SOUND
+One tune plays over the intro picture, the menu and the table, and a game has its own. What a game plays is the SOUND
 setting, which has three choices and starts on music and effects.
 
 | Setting           | In a game                                       |
@@ -65,17 +65,8 @@ finish. The computer never goes on the table, and nor does a game ended with RUN
 Until there are scores to show, the rows belong to eight made-up riders with nothing scored: RASTER, SPRITE, VECTOR,
 TURBO, PIXEL, BLADE, STATIC and GLITCH.
 
-Then the table is saved to disk, as a file called `LC SCORES` on the drive the game loaded from, and it's loaded again
-the next time the game starts. If the game didn't come from a disk it uses drive 8. A line under the table says
-whether it worked:
-
-| Message                    | What it means                                          |
-|:---------------------------|:-------------------------------------------------------|
-| SAVED TO DISK              | It's on the disk                                       |
-| NOT SAVED. CHECK THE DISK  | No drive, no disk, or the disk is protected or full    |
-
-When it isn't saved the scores are still in memory and stay until the C64 is switched off, and the next name typed
-saves the whole table. The music stops whilst the disk is working.
+The table is kept in memory, so it stays until the C64 is switched off and starts afresh the next time the game's
+loaded.
 
 ---
 

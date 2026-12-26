@@ -12,7 +12,7 @@
         .exportzp zSlowP1, zSlowP2, zLastSlowP1, zLastSlowP2, zFlicker
         .exportzp zObA, zObB, zObC, zObD, zObE, zObF
         .exportzp zSpeed, zFrame, zRnd2, zRnd3, zRndEnd, zBudget, zFrameCost, zFrameBase
-        .exportzp zProgP1, zProgP2, zWantP1, zWantP2, zPlotState
+        .exportzp zProgP1, zProgP2, zWantP1, zWantP2, zPlotState, zMusic
 
         .segment "ZEROPAGE"
 
@@ -89,3 +89,5 @@ zProgP2:        .res 1
 zWantP1:        .res 1          ; direction asked for, taken at the next block (0 = none)
 zWantP2:        .res 1
 zPlotState:     .res 1          ; BLOCK_* that PlotXY writes
+
+zMusic:         .res 2          ; MusicPlay's, in the frame interrupt: nothing else may use it
