@@ -67,7 +67,7 @@ make shots
 ```
 
 `make shots` boots the game headless at full speed five times and saves a screen from each to `build/shots/`: the
-intro picture, the menu, the hi-score table and two moments from the demo. Each is taken at a fixed cycle count, and
+intro picture, the menu, two moments from the demo and the hi-score table. Each is taken at a fixed cycle count, and
 the demo starts from a fixed random seed, so the pictures come out the same every run until the game changes.
 
 VICE can't press the C64's keys from the command line, so a headless run only ever sees the picture, the menu, the

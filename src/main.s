@@ -1,7 +1,7 @@
 ; Light Cycle (C64) — entry point and attract loop
 ;
-; The attract cycle: the intro picture, the menu, the hi-score table, then
-; demo mode, the computer against itself, and round again. A key or fire on
+; The attract cycle: the intro picture, the menu, demo mode, which is the
+; computer against itself, then the hi-score table, and round again. A key or fire on
 ; the picture or the table brings up the menu, and any key the menu doesn't
 ; use goes back to the picture, as on my Dork's Dilemma and Tycoon Tex
 ; remixes. A game is started from the menu: one player against the
@@ -16,7 +16,7 @@
         .import __BSS_RUN__, __BSS_SIZE__, __HIGH_LOAD__, __HIGH_RUN__, __HIGH_SIZE__
         .import InitPlatform
         .import TextOn, ClearText, PrintText
-        .import WaitTick, GetKey, ReadFire
+        .import WaitTick, SecondTicks, GetKey, ReadFire
         .import SetVolume, EnginesOff
         .import SeedRandom, SetupFrameCost, RoundStart, RunTick, Crash
         .import IntroScreen
@@ -126,16 +126,17 @@ Attract:
         beq     @picture
         cmp     #AI_BOTH
         bne     @play
-        jsr     ShowHiscores
+        jsr     MusicStop               ; the menu was left alone: the demo
+        jsr     Demo
+        jsr     ArenaOff
+        jsr     MenuMusic
+        lda     DemoLeft                ; stopped with a key or fire: the menu
+        bne     @menu
+        jsr     ShowHiscores            ; played right through: the table, and round again
         lda     #HISCORE_SECONDS
         jsr     WaitAny
         bcs     @menu
-        jsr     MusicStop               ; nothing touched on all three: the demo
-        jsr     Demo
-        jsr     ArenaOff
-        lda     DemoLeft                ; played right through: round again from the picture
-        beq     Attract
-        bne     @back                   ; stopped with a key or fire: the menu
+        bcc     @picture
 @play:  sta     zAI
         jsr     MixSeed
         jsr     PlayGame
@@ -230,6 +231,7 @@ GameSound:
 ; Computer against computer, silent (with volume 0 the Oric also skipped
 ; the start sweep), for DEMO_ROUNDS crashes or until a key or fire.
 Demo:
+        clc                             ; Random adds the carry in: the same demo wherever it's called from
         lda     #AI_BOTH
         sta     zAI
         lda     zVolume
@@ -276,7 +278,7 @@ WaitQuiet:
         jsr     HiscoreStep
         jsr     ReadFire
         bcs     @held
-@sec:   lda     #50
+@sec:   jsr     SecondTicks
         sta     TitleTicks
 @tick:  jsr     WaitTick
         jsr     HiscoreStep

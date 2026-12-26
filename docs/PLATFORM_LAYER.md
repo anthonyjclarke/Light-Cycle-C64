@@ -22,6 +22,7 @@ Nothing calls the ROMs afterwards. `ClearBss` (`main.s`) zeroes the variables.
 |:-------------|:-----------|:----------------------------------------------------------------|
 | `InitTiming` | `timing.s` | Sets `zIsPAL`, then `SetPlainIrq`                               |
 | `SetPlainIrq`| `timing.s` | IRQ/NMI vectors, raster IRQ on line 251; IRQs must be masked    |
+| `SecondTicks`| `timing.s` | A = frames in a second: 50 PAL, 60 NTSC; keeps X, Y             |
 | `WaitTick`   | `timing.s` | Waits for the next frame; keeps X, Y                            |
 | `WaitTicks`  | `timing.s` | Waits X frames (0 = 256); keeps Y                               |
 

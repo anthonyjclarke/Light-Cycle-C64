@@ -10,7 +10,7 @@
         .include "zp.inc"
 
         .import MusicPlay, MusicOn
-        .export InitTiming, SetPlainIrq, WaitTick, WaitTicks, Delay
+        .export InitTiming, SetPlainIrq, SecondTicks, WaitTick, WaitTicks, Delay
 
 IRQ_LINE = 251                          ; bottom border, below the 200 visible lines
 
@@ -75,6 +75,15 @@ IrqHandler:
 :       pla
 NmiHandler:                             ; RESTORE key: ignored
         rti
+
+; A = the ticks in a second: 50 on PAL, 60 on NTSC. Preserves X, Y.
+SecondTicks:
+        lda     zIsPAL
+        beq     :+
+        lda     #50
+        rts
+:       lda     #60
+        rts
 
 ; Wait for the next frame tick. Preserves X, Y.
 WaitTick:

@@ -2,6 +2,16 @@
 
 ---
 
+## [0.19.0] 26-12-2026 – Demo from the menu
+
+### Changed
+
+- Leave the menu alone for 30 seconds and the demo starts, computer against computer. It used to be 15 seconds and then
+  the hi-score table first. The table now comes after the demo.
+- The waits on the picture, the menu and the table are the same length on NTSC as on PAL. They ran a sixth short.
+
+---
+
 ## [0.18.0] 26-12-2026 – Two tunes
 
 ### Added

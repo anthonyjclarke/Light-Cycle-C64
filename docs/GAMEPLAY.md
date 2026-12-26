@@ -1,6 +1,6 @@
 # How to Play
 
-This is how *Light Cycle C64 Remix* plays at 0.18.0, part way through Phases 2 to 7. The game underneath is still my
+This is how *Light Cycle C64 Remix* plays at 0.19.0, part way through Phases 2 to 7. The game underneath is still my
 Oric one: the same rounds, lives and scoring. What's new is where it happens, a scrolling arena several screens
 across, and a computer player that puts up more of a fight. I've played it by hand in VICE, on the keyboard, and the
 sound is fine. The joysticks are still to check.
@@ -13,9 +13,9 @@ The game starts on the intro picture, which is the Oric's. Press any key or fire
 menu comes up. Any key the menu doesn't use goes back to the picture, so the two swap back and forth, as they do on
 my Dork's Dilemma and Tycoon Tex remixes.
 
-Left alone, the menu gives way after 15 seconds to the hi-score table, which shows for 6, and then the demo runs,
-with the computer riding both cycles for four rounds. Then it goes round again from the picture. A key or fire
-during the demo stops it and brings up the menu.
+Leave the menu alone for 30 seconds and the demo starts, with the computer riding both cycles for four rounds. Moving
+the cursor or changing a setting starts the 30 seconds again. After the demo the hi-score table shows for 6 seconds and
+it goes round again from the picture. A key or fire during the demo stops it and brings up the menu.
 
 ![The menu, with the two bikes part way round drawing its frame](images/readme-menu.png)
 

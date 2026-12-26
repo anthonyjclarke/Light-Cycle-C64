@@ -14,7 +14,7 @@
         .include "hw.inc"
         .include "zp.inc"
 
-        .import ClearText, TextOn, PrintText, WaitTick, GetKey
+        .import ClearText, TextOn, PrintText, WaitTick, SecondTicks, GetKey
         .import SoundMode, ScoreP1, BikeSrcLo, BikeSrcHi
         .export HiscoreStep, HiscoreGone
         .export Menu, MenuInit, PaceSet, InitHiscores, ShowHiscores, HiscoreEntry
@@ -24,7 +24,7 @@ AI_P2           = %10                   ; one player against the computer
 AI_BOTH         = %11                   ; nothing chosen: on to the demo
 MENU_BACK       = %01                   ; any other key: back to the picture
 
-MENU_SECONDS    = 15                    ; idle time before the menu gives way
+MENU_SECONDS    = 30                    ; idle time before the menu gives way to the demo
 ITEMS           = 4
 ITEM_ROW        = 8                     ; the first item's row; one every second row
 ITEM_COL        = 5                     ; the cursor's column; the text starts two to its right
@@ -119,7 +119,7 @@ MenuLoop:
         jsr     DotFill
         lda     #MENU_SECONDS
         sta     MenuSecs
-        lda     #50
+        jsr     SecondTicks
         sta     MenuTicks
 @tick:  jsr     WaitTick
         jsr     AnimStep
@@ -147,7 +147,7 @@ MenuLoop:
         bne     @act
         dec     MenuTicks
         bne     @tick
-        lda     #50
+        jsr     SecondTicks
         sta     MenuTicks
         dec     MenuSecs
         bne     @tick
