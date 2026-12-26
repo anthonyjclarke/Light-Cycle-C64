@@ -7,8 +7,8 @@
 ; remixes. A game is started from the menu: one player against the
 ; computer, or two players, five lives each. A played-out game ends on the
 ; hi-score table, where the player types a name if the score earned a
-; place, and then goes back to the menu. RUN/STOP, and a key during the
-; demo, go straight to the menu.
+; place, and then goes back to the menu. RUN/STOP, and a key or fire
+; during the demo, go straight to the menu.
 
         .include "hw.inc"
         .include "zp.inc"
@@ -16,7 +16,7 @@
         .import __BSS_RUN__, __BSS_SIZE__, __HIGH_LOAD__, __HIGH_RUN__, __HIGH_SIZE__
         .import InitPlatform
         .import TextOn, ClearText, PrintText
-        .import WaitTick, SecondTicks, GetKey, ReadFire
+        .import WaitTick, SecondTicks, KeyHit, GetKey, ReadFire
         .import SetVolume, EnginesOff
         .import SeedRandom, SetupFrameCost, RoundStart, RunTick, Crash
         .import IntroScreen
@@ -126,7 +126,7 @@ Attract:
         beq     @picture
         cmp     #AI_BOTH
         bne     @play
-        jsr     MusicStop               ; the menu was left alone: the demo
+        jsr     MusicStop               ; DEMO, or the menu was left alone
         jsr     Demo
         jsr     ArenaOff
         jsr     MenuMusic
@@ -231,6 +231,8 @@ GameSound:
 ; Computer against computer, silent (with volume 0 the Oric also skipped
 ; the start sweep), for DEMO_ROUNDS crashes or until a key or fire.
 Demo:
+        jsr     ReadFire                ; the fire that chose it on the menu mustn't stop it
+        bcs     Demo
         clc                             ; Random adds the carry in: the same demo wherever it's called from
         lda     #AI_BOTH
         sta     zAI
@@ -244,6 +246,8 @@ Demo:
 .endif
         lda     #DEMO_ROUNDS
         sta     DemoLeft
+        lda     #0
+        sta     KeyHit
         jsr     ResetScores
         lda     #$FF                    ; the first round is in the classic arena
         sta     ArenaNo
@@ -260,8 +264,12 @@ Demo:
         jmp     @tick
 @crash: jsr     Crash
         beq     @quit
+        lda     KeyHit                  ; a key or fire during the crash
+        bne     @hit
         dec     DemoLeft
         bne     @round
+        beq     @quit
+@hit:   jsr     GetKey                  ; if it's still down the menu mustn't take it for a new one
 @quit:  jsr     EnginesOff
         pla
         jmp     SetVolume

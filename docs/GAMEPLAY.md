@@ -1,6 +1,6 @@
 # How to Play
 
-This is how *Light Cycle C64 Remix* plays at 0.19.0, part way through Phases 2 to 7. The game underneath is still my
+This is how *Light Cycle C64 Remix* plays at 0.20.0, part way through Phases 2 to 7. The game underneath is still my
 Oric one: the same rounds, lives and scoring. What's new is where it happens, a scrolling arena several screens
 across, and a computer player that puts up more of a fight. I've played it by hand in VICE, on the keyboard, and the
 sound is fine. The joysticks are still to check.
@@ -13,25 +13,27 @@ The game starts on the intro picture, which is the Oric's. Press any key or fire
 menu comes up. Any key the menu doesn't use goes back to the picture, so the two swap back and forth, as they do on
 my Dork's Dilemma and Tycoon Tex remixes.
 
-Leave the menu alone for 30 seconds and the demo starts, with the computer riding both cycles for four rounds. Moving
-the cursor or changing a setting starts the 30 seconds again. After the demo the hi-score table shows for 6 seconds and
-it goes round again from the picture. A key or fire during the demo stops it and brings up the menu.
+Pick DEMO on the menu, or leave the menu alone for 30 seconds, and the demo starts, with the computer riding both cycles
+for four rounds. Moving the cursor or changing a setting starts the 30 seconds again. After the demo the hi-score table
+shows for 6 seconds and it goes round again from the picture. A key or fire during the demo stops it and brings up the
+menu. If you press during a crash, the crash finishes first.
 
 ![The menu, with the two bikes part way round drawing its frame](images/readme-menu.png)
 
 The two bikes ride round the menu and their trails draw its frame, then they do it again, and every 4 seconds a
 white glint crosses the logo. That's only for show.
 
-The menu has a cursor and four rows. Move it with the joystick in port 2 or the cursor keys (up and left need SHIFT,
+The menu has a cursor and five rows. Move it with the joystick in port 2 or the cursor keys (up and left need SHIFT,
 as they always do on a C64).
 
 | On the menu      | Does                                            |
 |:-----------------|:------------------------------------------------|
 | Up, down         | Move the cursor                                 |
-| Fire or RETURN   | Start that game, or step that setting           |
+| Fire or RETURN   | Start that game or demo, or step that setting   |
 | Left, right      | Change the setting the cursor is on             |
 | 1 or SPACE       | One player against the computer, straight away  |
 | 2                | Two players, straight away                      |
+| D                | The demo, straight away                         |
 | M                | Next sound setting                              |
 | Any other key    | Back to the intro picture                       |
 

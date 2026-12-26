@@ -1,6 +1,6 @@
 # Light Cycle C64 Remix
 
-![Release v0.19.0](docs/images/badges/release.svg)
+![Release v0.20.0](docs/images/badges/release.svg)
 ![Platform Commodore 64](docs/images/badges/platform.svg)
 ![Video PAL and NTSC](docs/images/badges/video.svg)
 ![Toolchain cc65](docs/images/badges/toolchain.svg)
@@ -94,9 +94,10 @@ Press any key at the title picture and the menu appears.
 |:-----------------|:------------------------------------------|
 | `1` or SPACE     | Ride against the computer                 |
 | `2`              | Ride against a friend                     |
+| `D`              | Watch the demo                            |
 | `M`              | Choose music, effects or both             |
 | Cursor keys      | Move round the menu and change a setting  |
-| RETURN           | Start the game the cursor is on           |
+| RETURN           | Start the game or demo the cursor is on   |
 | RUN/STOP         | Give up and go back to the menu           |
 
 A joystick in port 2 works the menu too. New riders should set PACE to SLOW. FAST is for people who've done this before.

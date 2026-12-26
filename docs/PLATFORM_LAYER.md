@@ -24,7 +24,7 @@ Nothing calls the ROMs afterwards. `ClearBss` (`main.s`) zeroes the variables.
 | `SetPlainIrq`| `timing.s` | IRQ/NMI vectors, raster IRQ on line 251; IRQs must be masked    |
 | `SecondTicks`| `timing.s` | A = frames in a second: 50 PAL, 60 NTSC; keeps X, Y             |
 | `WaitTick`   | `timing.s` | Waits for the next frame; keeps X, Y                            |
-| `WaitTicks`  | `timing.s` | Waits X frames (0 = 256); keeps Y                               |
+| `WaitTicks`  | `timing.s` | Waits X frames (0 = 256); a key or fire sets `KeyHit`; keeps Y  |
 
 The plain interrupt handler acknowledges the VIC, increments `zTick` and plays the music if a tune is on. While the
 arena is showing, `scroll.s` has its own pair of handlers in its place, which also count `zTick`. RESTORE's NMI is
@@ -122,7 +122,7 @@ These are in `menu.s`, new in the remix. The Oric asked its questions one at a t
 | Routine        | Does                                                          |
 |:---------------|:--------------------------------------------------------------|
 | `MenuInit`     | Once at the start: logo and trail characters into the font    |
-| `Menu`         | Shows the menu; A = `zAI`, 3 if idle, 1 for back to the title |
+| `Menu`         | Shows the menu; A = `zAI`, 3 for the demo, 1 for the title    |
 | `InitHiscores` | Fills the table with the default riders                       |
 | `ShowHiscores` | The table on the text screen                                  |
 | `HiscoreStep`  | A frame of its ride, glint and flash; nothing if it isn't up  |

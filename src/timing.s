@@ -9,8 +9,8 @@
         .include "hw.inc"
         .include "zp.inc"
 
-        .import MusicPlay, MusicOn
-        .export InitTiming, SetPlainIrq, SecondTicks, WaitTick, WaitTicks, Delay
+        .import MusicPlay, MusicOn, ReadFire
+        .export InitTiming, SetPlainIrq, SecondTicks, WaitTick, WaitTicks, Delay, KeyHit
 
 IRQ_LINE = 251                          ; bottom border, below the 200 visible lines
 
@@ -97,9 +97,25 @@ Delay:
         ldx     #8
         ; fall through
 
-; Wait X frame ticks (X = 0 waits 256). Preserves Y.
+; Wait X frame ticks (X = 0 waits 256). Preserves Y. Nobody reads the
+; keyboard during a crash, so this notes in KeyHit that a key or fire went
+; down, for the demo to act on afterwards.
 WaitTicks:
-        jsr     WaitTick
+        lda     #$00                    ; every column at once: any key pulls a row low
+        sta     CIA1_PRA
+        lda     CIA1_PRB
+        eor     #$FF
+        ora     KeyHit
+        sta     KeyHit
+        jsr     ReadFire                ; puts CIA1_PRA back
+        bcc     :+
+        sta     KeyHit                  ; A = 0 with fire down, so make it something else
+        inc     KeyHit
+:       jsr     WaitTick
         dex
         bne     WaitTicks
         rts
+
+        .segment "BSS"
+
+KeyHit:         .res 1                  ; not 0 once WaitTicks has seen a key or fire

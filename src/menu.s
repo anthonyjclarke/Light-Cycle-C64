@@ -1,10 +1,10 @@
 ; Light Cycle C64 Remix — the menu and the hi-score table
 ;
 ; The menu is one text screen with a cursor. Up and down move it, left and
-; right change a setting, and fire or RETURN picks: a game on the first two
-; rows, the next value on the settings. The cursor keys and the joystick in
-; port 2 both work it. 1, SPACE and 2 still start a game straight away, and
-; M still steps the sound setting. Any other key goes back to the picture.
+; right change a setting, and fire or RETURN picks: a game or the demo on
+; the first three rows, the next value on the settings. The cursor keys and
+; the joystick in port 2 both work it. 1, SPACE and 2 start a game straight
+; away, D starts the demo, and M steps the sound setting. Any other key goes back to the picture.
 ;
 ; The hi-score table is eight entries of an 8-character score and an
 ; 8-character name, kept in memory until the C64 is switched off. A player
@@ -21,12 +21,12 @@
 
 AI_NONE         = %00                   ; as main.s: two players
 AI_P2           = %10                   ; one player against the computer
-AI_BOTH         = %11                   ; nothing chosen: on to the demo
+AI_BOTH         = %11                   ; the demo: chosen, or the menu was left alone
 MENU_BACK       = %01                   ; any other key: back to the picture
 
 MENU_SECONDS    = 30                    ; idle time before the menu gives way to the demo
-ITEMS           = 4
-ITEM_ROW        = 8                     ; the first item's row; one every second row
+ITEMS           = 5
+ITEM_ROW        = 7                     ; the first item's row; one every second row
 ITEM_COL        = 5                     ; the cursor's column; the text starts two to its right
 VALUE_COL       = 14                    ; where a setting's value is printed
 LOGO_ROW        = 1
@@ -76,8 +76,8 @@ MenuInit:
         bpl     @trail
         rts
 
-; The menu. Returns A = zAI for the game chosen, AI_BOTH if nothing was
-; touched for MENU_SECONDS, or MENU_BACK for a key the menu has no use for.
+; The menu. Returns A = zAI for the game chosen, AI_BOTH for the demo or if
+; nothing was touched for MENU_SECONDS, or MENU_BACK for a key the menu has no use for.
 Menu:
         ldx     #MenuLines - Lines
         jsr     LogoScreen
@@ -126,6 +126,8 @@ MenuLoop:
         jsr     LogoStep
         jsr     ReadKey
         beq     @joy0                   ; no key (A isn't 0 then)
+        cmp     #'D'
+        beq     @demo
         ldx     #KEYS - 1
 @key:   cmp     MenuKeys,x
         beq     @found
@@ -151,7 +153,7 @@ MenuLoop:
         sta     MenuTicks
         dec     MenuSecs
         bne     @tick
-        lda     #AI_BOTH
+@demo:  lda     #AI_BOTH
         rts
 
 @act:   sta     zTmp3
@@ -185,10 +187,12 @@ MenuLoop:
         beq     @one
         dex
         beq     @two
+        dex
+        beq     @demo
         ldx     #1
 @change:
         lda     MenuItem                ; X = which way: only the settings change
-        cmp     #2
+        cmp     #3
         bcc     @back
         bne     @sound
         txa
@@ -263,7 +267,7 @@ ShowValues:
         lda     PaceNameHi,x
         sta     zPtr + 1
         ldx     #VALUE_COL
-        ldy     #ITEM_ROW + 4
+        ldy     #ITEM_ROW + 6
         lda     #COL_WHITE
         jsr     PrintText
         lda     SoundMode
@@ -277,7 +281,7 @@ ShowValues:
         lda     SoundNameHi,x
         sta     zPtr + 1
         ldx     #VALUE_COL
-        ldy     #ITEM_ROW + 6
+        ldy     #ITEM_ROW + 8
         lda     #COL_WHITE
         jmp     PrintText
 
@@ -819,7 +823,7 @@ KeyAct:         .byte   ACT_UP, ACT_DOWN, ACT_LEFT, ACT_RIGHT, ACT_FIRE, ACT_ONE
 
 .ifdef TEST_KEYS
 TestKeys:       .byte   "ANTX", KEY_DEL, KEY_RETURN, "BOB", KEY_RETURN
-                .byte   KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RETURN, "M"
+                .byte   KEY_DOWN, KEY_DOWN, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_RETURN, "M"
                 .byte   KEY_UP, KEY_LEFT, KEY_LEFT, KEY_LEFT, "Q", 0
 .endif
 
@@ -882,12 +886,13 @@ Lines:
 MenuLines:
         textline ITEM_ROW, ITEM_COL, COL_WHITE, TextOne
         textline ITEM_ROW + 2, ITEM_COL, COL_WHITE, TextTwo
-        textline ITEM_ROW + 4, ITEM_COL, COL_WHITE, TextPace
-        textline ITEM_ROW + 6, ITEM_COL, COL_WHITE, TextSound
-        textline 16, 4, COL_GREY, TextKeys
-        textline 17, 4, COL_GREY, TextKeys1
-        textline 18, 4, COL_GREY, TextKeys2
-        textline 20, 3, COL_GREY, TextJoy
+        textline ITEM_ROW + 4, ITEM_COL, COL_WHITE, TextDemo
+        textline ITEM_ROW + 6, ITEM_COL, COL_WHITE, TextPace
+        textline ITEM_ROW + 8, ITEM_COL, COL_WHITE, TextSound
+        textline 17, 4, COL_GREY, TextKeys
+        textline 18, 4, COL_GREY, TextKeys1
+        textline 19, 4, COL_GREY, TextKeys2
+        textline 22, 3, COL_DARKGREY, TextJoy
         textline 23, 3, COL_DARKGREY, TextHow
         textline 24, 3, COL_DARKGREY, TextStop
         .byte   $FF
@@ -900,6 +905,7 @@ HiPrompt:
 
 TextOne:        .byte   "  ONE PLAYER V COMPUTER", STR_END
 TextTwo:        .byte   "  TWO PLAYERS", STR_END
+TextDemo:       .byte   "  DEMO", STR_END
 TextPace:       .byte   "  PACE", STR_END
 TextSound:      .byte   "  SOUND", STR_END
 TextKeys:       .byte   "         UP DOWN LEFT RIGHT BOOST", STR_END

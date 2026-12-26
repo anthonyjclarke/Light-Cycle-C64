@@ -1,7 +1,7 @@
 # Light Cycle C64 Remix – The Arenas
 
 Every arena in the game, drawn as a plan, and how each one is built. There are five for a game against the computer and
-five smaller ones for two players. This is how things stand at 0.19.0.
+five smaller ones for two players. This is how things stand at 0.20.0.
 
 In the plans, player 1 starts somewhere along the yellow line heading right and player 2 somewhere along the cyan line
 heading left. The height is random each round. The walls are drawn in one colour here; in the game they're red, blue,

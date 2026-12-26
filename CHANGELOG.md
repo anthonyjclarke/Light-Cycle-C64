@@ -2,6 +2,23 @@
 
 ---
 
+## [0.20.0] 26-12-2026 – Demo on the menu
+
+### Added
+
+- DEMO is the third row on the menu, and D starts it from anywhere on there. It still starts by itself after 30 seconds.
+
+### Changed
+
+- The menu's rows moved up a line to make room, and the joysticks line went under the frame with the other help.
+
+### Fixed
+
+- A key or fire tapped during a crash in the demo was missed, because nothing read the keyboard until the next round. It's
+  noted now, and the menu comes up when the crash has finished.
+
+---
+
 ## [0.19.0] 26-12-2026 – Demo from the menu
 
 ### Changed
